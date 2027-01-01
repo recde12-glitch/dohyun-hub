@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>별빛 점프</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#0d164c;color:#fff;font:700 16px system-ui,sans-serif;user-select:none;touch-action:none}
+canvas{width:100%;height:100%;display:block;position:fixed;inset:0;image-rendering:pixelated}
+button{font:inherit;cursor:pointer;border:0;color:inherit;padding:0;touch-action:none;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid #fff;outline-offset:4px}
+header{display:flex;position:fixed;inset:14px 16px auto;justify-content:space-between;align-items:center;font-variant-numeric:tabular-nums}
+header span,#pause,.arrow{background:#06124399;border:1px solid #b4cdff66;box-shadow:inset 0 -3px #11174255;border-radius:14px}
+header span{padding:8px 14px;min-width:69px}
+header b{color:#ffdd67}
+#pause{width:42px;height:42px;display:grid;place-items:center}
+#pause:disabled{visibility:hidden}
+section{position:fixed;inset:0;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,3vh,18px);background:radial-gradient(ellipse at center,#0a1b5caa 10%,#12205a00 68%);padding-bottom:5vh}
+[hidden]{display:none!important}
+h1{font:1000 clamp(32px,min(13vw,12vh),80px)/1.1 system-ui,sans-serif;letter-spacing:-.055em;color:#fff7c7;text-shadow:0 .05em #ffbf61,0 .11em #8c4b95,0 .16em #151e5a;margin:0 0 4px}
+p{font-size:clamp(12px,3.4vh,16px);line-height:1.65;text-shadow:0 1px 5px #071346;letter-spacing:-.025em;margin:0}
+#play{padding:12px 30px 14px;background:#ffd960;color:#352350;font-weight:900;border-radius:14px;box-shadow:inset 0 3px #fff1ac,0 5px #e88a35,0 8px #422e68;transition:transform .15s}
+#play:hover{transform:translateY(-2px)}
+#play:active{transform:translateY(2px)}
+.arrow{position:fixed;bottom:14px;font-size:22px;width:56px;height:48px}
+.arrow:active{background:#314da8}
+#left{left:16px}
+#right{right:16px}
+@media(max-height:315px){header{inset:5px 8px auto}#play{padding:7px 20px 9px}section{padding:0}h1{font-size:26px}.arrow{bottom:5px;width:45px;height:40px}}
+</style>
+</head>
+<body>
+<canvas aria-label="구름 위를 점프하는 별토끼와 별"></canvas>
+<header><span><b>★</b> <output id="score">0</output></span>
+<button id="pause" aria-label="일시 정지" disabled><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><rect x="3" y="2" width="4" height="14" rx="1"/><rect x="11" y="2" width="4" height="14" rx="1"/></svg></button></header>
+<section>
+  <h1>별빛 점프</h1>
+  <p>구름을 밟고 날아오르는 별토끼<br>← → 또는 화면 양쪽을 눌러 별을 모아요</p>
+  <button id="play">게임 시작</button>
+</section>
+<div id="arrows" hidden><button class="arrow" id="left" aria-label="왼쪽으로">←</button><button class="arrow" id="right" aria-label="오른쪽으로">→</button></div>
+<script>
+const el = id => document.getElementById(id)
+const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d')
+const overlay=document.querySelector('section'), title=document.querySelector('h1'), note=document.querySelector('p')
+let H=224; const sky=document.createElement('canvas'), bg=sky.getContext('2d')
+let W=320, state='ready', x, y, vy, camera, platforms, particles, count, direction=1
+let last=0, elapsed=0, heldLeft=false, heldRight=false
+const touches=new Map()
+const randomStars=Array.from({length:160},()=>[Math.random(),Math.random(),Math.random()])
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+function resize(){
+  H=Math.max(224,Math.ceil(136*innerHeight/innerWidth))
+  W=canvas.width=Math.max(75,Math.round(H*innerWidth/innerHeight))
+  canvas.height=H
+  sky.width=W;sky.height=H
+  if(state==='ready'&&platforms)reset()
+  const fill=bg.createLinearGradient(0,0,0,H)
+  ;['#10143d','#172968','#24489d','#4b71cd','#9f90e3','#ffc4ae'].forEach((c,i)=>fill.addColorStop(i/5,c))
+  bg.fillStyle=fill;bg.fillRect(0,0,W,H)
+  for(const [a,b,z] of randomStars){
+    bg.fillStyle=z>.5?'#b5e9ff80':'#fff3f680';bg.fillRect(a*W|0,b*H|0,1,1)
+  }
+  // Crescent moon with stepped edges.
+  const mx=W*.78|0
+  const halo=bg.createRadialGradient(mx,43,10,mx,43,54)
+  halo.addColorStop(0,'#c6e8ff55');halo.addColorStop(1,'#a1caff00')
+  bg.fillStyle=halo;bg.fillRect(mx-54,0,108,100)
+  for(let i=-15;i<=15;i++)for(let j=-15;j<=15;j++){
+    const d=i*i+j*j
+    if(d<=219&&(i-6)**2+(j+6)**2>184){
+      bg.fillStyle=d>180?'#c6e8ff':'#fffedc'
+      bg.fillRect(mx+i,43+j,1,1)
+    }
+  }
+  // Staggered silhouettes with lit attic windows and chimneys.
+  ;['#8278c5','#555eae','#364388','#1e2962'].forEach((c,l)=>{
+    for(let a=-4;a<W;){
+      const w=7+Math.floor(Math.random()*14), top=Math.floor(H-60+l*16-Math.random()*(30-l*4))
+      bg.fillStyle=c;bg.fillRect(a,top,w,H-top)
+      bg.fillRect(a+3,top-3,w-6,3)
+      if(Math.random()>.65)bg.fillRect(a+4,top-9,1,8)
+      for(let i=a+2;i<a+w-1;i+=4)for(let j=top+3;j<H;j+=5){
+        bg.fillStyle=Math.random()>.72?'#ffe591bf':'#a5bdff38'
+        if(Math.random()>.48)bg.fillRect(i,j,2,2)
+      }
+      a+=w+1
+    }
+  })
+}
+addEventListener('resize',resize);resize()
+function extend(){
+  while(platforms.at(-1).y>camera-35){
+    const last=platforms.at(-1)
+    let nx=last.x+direction*(28+Math.random()*19)
+    if(Math.abs(nx)>47){direction*=-1;nx=last.x+direction*38}
+    platforms.push({x:nx,y:last.y-28-Math.random()*5,star:true})
+  }
+}
+function reset(){
+  x=0;y=H-30;vy=-216;camera=0;count=0;direction=1
+  el('score').value=0
+  platforms=[{x:0,y:H-30}];particles=[];extend()
+}
+reset()
+function setState(next){
+  state=next
+  touches.clear();heldLeft=heldRight=false
+  const playing=next==='run'
+  overlay.hidden=playing;el('arrows').hidden=!playing;el('pause').disabled=!playing
+  if(playing){window.focus();document.activeElement.blur();return}
+  title.textContent=next==='over'?'착륙 완료':'잠깐 쉬기'
+  note.textContent=next==='over'?'모은 별 '+count+'개  ·  높이 '+Math.floor(-camera/10)+'m':'방향키 또는 화면 양쪽으로 움직여요'
+  el('play').textContent=next==='over'?'다시 도전':'계속하기'
+  el('play').focus({preventScroll:true})
+}
+function start(){if(state!=='pause')reset();setState('run')}
+el('play').onclick=start
+el('pause').onclick=()=>setState('pause')
+function pause(){if(state==='run')setState('pause')}
+addEventListener('blur',pause)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
+addEventListener('keydown',e=>{
+  if(e.key===' '||e.key==='Enter'){
+    if(document.activeElement.tagName==='BUTTON')return
+    e.preventDefault()
+    if(!e.repeat)state==='run'?pause():start()
+  }
+  if(state!=='run')return
+  if(['ArrowLeft','ArrowRight','a','d'].includes(e.key))e.preventDefault()
+  if(e.key==='ArrowLeft'||e.key==='a')heldLeft=true
+  if(e.key==='ArrowRight'||e.key==='d')heldRight=true
+})
+addEventListener('keyup',e=>{
+  if(e.key==='ArrowLeft'||e.key==='a')heldLeft=false
+  if(e.key==='ArrowRight'||e.key==='d')heldRight=false
+})
+function steer(e){touches.set(e.pointerId,e.clientX<innerWidth/2?-1:1)}
+addEventListener('pointerdown',e=>{
+  if(state!=='run'||e.target.closest('#pause'))return
+  document.body.setPointerCapture(e.pointerId);steer(e)
+})
+addEventListener('pointermove',e=>{if(touches.has(e.pointerId))steer(e)})
+addEventListener('lostpointercapture',e=>touches.delete(e.pointerId))
+addEventListener('pointerup',e=>touches.delete(e.pointerId))
+addEventListener('pointercancel',e=>touches.delete(e.pointerId))
+function update(dt){
+  const delta=touches.size?Array.from(touches.values()).at(-1):Number(heldRight)-Number(heldLeft)
+  x=Math.max(-52,Math.min(52,x+delta*dt*120))
+  const old=y
+  vy+=490*dt;y+=vy*dt
+  for(const p of platforms){
+    if(Math.abs(x-p.x)<=19&&old<=p.y&&y>=p.y&&vy>0){y=p.y;vy=-216}
+    if(p.star&&Math.abs(x-p.x)<11&&Math.abs(y-p.y+5)<11){
+      p.star=false;el('score').value=++count
+      for(let i=0;i<10;i++)particles.push({x:p.x,y:p.y-12,vx:Math.random()*72-36,vy:Math.random()*65-57,t:.44})
+    }
+  }
+  camera=Math.min(camera,y-H*.44)
+  particles=particles.filter(p=>(p.t-=dt)>0)
+  for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=140*dt}
+  platforms=platforms.filter(p=>p.y<camera+H+16);extend()
+  if(y-camera>H+18)setState('over')
+}
+function pixels(rows,palette,px,py){
+  rows.forEach((line,j)=>{
+    for(let i=0;i<line.length;i++){
+      const color=palette[line[i]]
+      if(color){ctx.fillStyle=color;ctx.fillRect(Math.round(W/2+px+i),Math.round(py+j),1,1)}
+    }
+  })
+}
+const rabbit=['..22....22..','..12....12..','..13....13..','..11....11..','.1111111111.','111111111111','114111111411','113114411311','.1111111115.','..66666667..','.6671111115.','66.11111115.','..111555111.','..555...555.']
+const star=['....1....','...121...','...121...','111222111','.1222221.','..12221..','.1221221.','.11...11.']
+const cloud=['............111111.............','..........1122222211...........','.....11111222222222211111......','...1122222222222222222222111...','.1122222222222222222222222221..','122222222222222222222222222221.','133333333333333333333333333331.','.1444444444444444444444444441..','...111111111111111111111111....']
+function draw(t){
+  ctx.drawImage(sky,0,0)
+  for(let i=0;i<26;i++){
+    const [a,b,z]=randomStars[i],sx=a*W|0,sy=b*170|0
+    ctx.fillStyle=Math.sin(t*2+z*31)>.5?'#fffec8':'#bddafa99'
+    ctx.fillRect(sx-1,sy,3,1);ctx.fillRect(sx,sy-1,1,3)
+  }
+  for(const p of platforms){
+    if(state==='ready' && p.star)continue
+    pixels(cloud,{1:'#b4e1ff',2:'#ffffff',3:'#90c6ff',4:'#728cde'},p.x-15,p.y-camera)
+    if(p.star)pixels(star,{1:'#ffb434',2:'#fff37b'},p.x-4,p.y-camera-17+Math.sin(t*3+p.x))
+  }
+  for(const p of particles){ctx.fillStyle='#fff59c';ctx.fillRect(Math.round(W/2+p.x),Math.round(p.y-camera),2,2)}
+  pixels(rabbit,{1:'#fff',2:'#fffef0',3:'#ff99b7',4:'#18133e',5:'#d9daff',6:'#ff5873',7:'#e44485'},x-6,y-camera-14+(state==='ready'?Math.sin(t*3)*2:0))
+}
+function frame(now){
+  const dt=Math.min(.045,(now-last)/1000);last=now
+  if(state==='run'){
+    elapsed+=dt
+    while(elapsed>1/120&&state==='run'){update(1/120);elapsed-=1/120}
+  }
+  draw(reduced?0:now/1000);requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script>
+</body>
+</html>
+
