@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>프리즘 항로</title>
+<style>
+* {box-sizing:border-box}
+:root {
+  color-scheme:dark;
+  --white:#f2f7ff; --quiet:#b7c6e1; --cyan:#6bfaec; --amber:#ffdd86;
+  --size:min(59vw,103dvh,900px); --u:min(1vw,1.74dvh,15px);
+}
+body {
+  margin:0; color:var(--white); background:#060a1b;
+  font:500 16px/1.45 system-ui,"Malgun Gothic",sans-serif;
+  letter-spacing:-.03em; word-break:keep-all;
+}
+main {
+  isolation:isolate; position:relative; display:grid; min-height:100dvh;
+  justify-content:center; align-content:center; align-items:center; overflow:hidden;
+  grid-template-columns:calc(32 * var(--u)) var(--size);
+  grid-template-areas:"info board" "tools board"; gap:calc(3.4 * var(--u)) calc(3.8 * var(--u));
+  background:
+    radial-gradient(ellipse at 68% -28%,#1d507d99,transparent 61%),
+    radial-gradient(ellipse at 110% 84%,#5f31aa77,transparent 45%),
+    radial-gradient(ellipse at 8% 127%,#4027758f,transparent 45%),
+    linear-gradient(127deg,#07132a,#08091d 57%,#100e2a);
+}
+#sky {position:absolute;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none}
+button {
+  color:inherit; font:inherit; border:0; background:none; padding:0; cursor:pointer;
+  -webkit-tap-highlight-color:transparent; touch-action:manipulation;
+}
+button:focus-visible {outline:3px solid var(--white); outline-offset:3px}
+button:disabled {opacity:.42; cursor:default}
+[hidden] {display:none!important}
+.info {grid-area:info;align-self:end}
+.brand,.stage,.stats,.tools,.badge,.score,.label,.sub {display:flex;align-items:center}
+.brand {gap:calc(1.18 * var(--u));color:var(--cyan);font:700 clamp(10px,1.37 * var(--u),19px) ui-monospace,Consolas,monospace;letter-spacing:.25em}
+.mark {width:calc(4.7 * var(--u));height:auto;filter:drop-shadow(0 0 10px #4fc2fa66)}
+h1 {
+  margin:calc(1.3 * var(--u)) 0 calc(3.5 * var(--u)); line-height:1.18; font-size:calc(5.5 * var(--u)); letter-spacing:-.065em;
+  background:linear-gradient(115deg,#fff 30%,#bde5ff 64%,#b5adff); background-clip:text; color:transparent;
+}
+.stage {gap:calc(1.25 * var(--u));font-size:clamp(14px,2.16 * var(--u),31px);font-weight:700}
+.badge {border:1px solid #6bfaec4d; border-radius:8px; padding:.32em .63em; color:var(--cyan); background:#2acfc619;
+  font:700 clamp(11px,1.61 * var(--u),23px) ui-monospace,Consolas,monospace;letter-spacing:0;gap:.25em}
+.badge span {color:#adccdf;font-size:.84em;font-weight:500}
+#progress {display:flex;gap:.45em;margin:calc(1.6 * var(--u)) 0 calc(2.25 * var(--u));width:95%}
+#progress i {height:clamp(3px,.4 * var(--u),6px);flex:1;border-radius:4px;background:#a5cfff32}
+#progress .done {background:#45b4b4}
+#progress .here {background:#75ffff;box-shadow:0 0 12px #66ffff99}
+#guide {margin:0; font-size:clamp(12px,1.83 * var(--u),26px); color:#cfdaed; line-height:1.65;letter-spacing:-.04em}
+#guide b {color:var(--white)}
+#guide.hint {color:var(--amber)}
+.stats {margin-top:calc(2.7 * var(--u)); gap:calc(2.15 * var(--u));font-size:clamp(12px,1.7 * var(--u),24px);color:var(--quiet)}
+.score {gap:.38em; font-variant-numeric:tabular-nums}
+.score:first-child {padding-right:calc(2 * var(--u));border-right:1px solid #94a9dd52}
+.score svg {width:1.5em;height:1.5em;color:var(--cyan)}
+.score b {font-size:1.24em;color:white}
+.tools {grid-area:tools;align-self:start;gap:calc(.78 * var(--u))}
+.tools button,.advance {
+  border-radius:clamp(9px,1.38 * var(--u),20px);border:1px solid #9bc2ff42;
+  background:linear-gradient(#89b8ff21,#6576cf11);transition:background .16s,transform .16s;
+}
+.tools button {
+  flex:1;display:grid;place-items:center;justify-content:center;
+  min-height:max(35px,6.8 * var(--u)); padding:calc(.75 * var(--u)) 1px;
+  gap:calc(.38 * var(--u)); color:#dceaff; font-size:clamp(10px,1.38 * var(--u),18px);
+  line-height:1.22;white-space:nowrap;
+}
+.tools svg {width:clamp(16px,2.4 * var(--u),30px);height:auto;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tools #hint {color:var(--amber);border-color:#f3c76760;background:linear-gradient(#ffba3621,#fc992108)}
+#sound[aria-pressed=true] {color:var(--cyan)}
+@media(hover:hover) {
+  .tools button:hover:enabled,.tools #hint:hover:enabled {background:#83afff38;transform:translateY(-2px)}
+  .glass:hover {background:#d2f7ff14;box-shadow:inset 0 0 0 2px #a2fafa88}
+  .advance:hover {transform:translateY(-2px)}
+}
+.keys {color:#9daccc; font-size:clamp(11px,1.28 * var(--u),17px);position:absolute;bottom:4.4%;margin:0}
+.board {grid-area:board;position:relative;width:var(--size);aspect-ratio:734/634;user-select:none;-webkit-user-select:none}
+.pane {
+  width:100%;height:100%;display:block;overflow:visible;
+  border-radius:5%;box-shadow:0 16px 60px #0007,0 0 46px #318dff26;
+}
+.glass {position:absolute;border-radius:20%;width:12.54%;height:14.51%;transform:translate(-50%,-50%)}
+.glass:active {background:#affaff30}
+.glass:focus-visible,.glass.hinted {outline:0;box-shadow:inset 0 0 0 3px white}
+.glass.hinted {box-shadow:inset 0 0 0 3px var(--amber),0 0 24px #ffba36ac;animation:pulse 1.45s ease-in-out infinite}
+.blade {transition:transform .24s cubic-bezier(.25,.8,.38,1.38)}
+.spark {animation:twinkle 3.5s ease-in-out infinite alternate}
+.flow {stroke-dasharray:4 94;animation:light 1.8s linear infinite}
+.shine {animation:pulse 2s ease-in-out infinite}
+@keyframes light {to{stroke-dashoffset:-98}}
+@keyframes pulse {50%{opacity:.56}}
+@keyframes twinkle {to{opacity:.3}}
+#finish {
+  position:absolute;inset:.6%;border-radius:5%; background:#030a20b8; backdrop-filter:blur(4px);
+  display:grid;place-content:center; justify-items:center; text-align:center;
+  animation:appear .28s ease both;
+}
+@keyframes appear {from{opacity:0; transform:scale(.97)}}
+#finish svg {width:calc(.19 * var(--size));filter:drop-shadow(0 0 20px #4debe384)}
+#finish h2 {margin:.25em 0 .22em;font-size:calc(.077 * var(--size));letter-spacing:-.055em}
+#finish p {margin:0;color:#d9e4ff;font-size:max(12px,.041 * var(--size))}
+.advance {margin-top:1.4em;min-height:36px;padding:.75em 1.5em; background:linear-gradient(115deg,#63f9df,#9de9ff);color:#061b2f;font-weight:800;font-size:max(13px,.045 * var(--size))}
+.sr {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (min-aspect-ratio:6/5) and (max-height:480px) {
+  .keys {display:none}
+  h1 {margin:.15em 0 .5em}
+  .stats {margin-top:1em}
+}
+@media (max-aspect-ratio:6/5) {
+  :root {--size:min(94vw,(100dvh - clamp(148px,33dvh + 12px,250px))*1.155,710px)}
+  main {grid-template-areas:"info" "board" "tools";grid-template-columns:var(--size);gap:clamp(6px,1.5dvh,15px)}
+  .info {display:grid;grid-template-columns:1fr auto;grid-template-areas:"title stage" "progress progress" "guide stats";align-items:center;gap:clamp(5px,1.2dvh,12px) 5px}
+  .brand,.keys {display:none}
+  h1 {grid-area:title;margin:0;font-size:clamp(19px,.072 * var(--size),38px)}
+  .stage {grid-area:stage;font-size:clamp(13px,.04 * var(--size),24px);gap:.55em}
+  .badge {font-size:.84em;padding:.24em .42em;border-radius:.48em}
+  #progress {grid-area:progress;width:auto;margin:0}
+  #guide {grid-area:guide;line-height:1.4;font-size:clamp(12px,.038 * var(--size),21px)}
+  .stats {grid-area:stats;justify-content:flex-end;margin:0;gap:.6em;font-size:clamp(12px,.037 * var(--size),20px)}
+  .score:first-child {padding-right:.6em}
+  .tools {gap:2vw}
+  .tools button {height:clamp(41px,8dvh,60px);display:flex;align-items:center;gap:.25em;font-size:clamp(11px,.036 * var(--size),18px)}
+  .tools svg {width:1.4em}
+}
+@media (max-aspect-ratio:6/5) and (max-height:510px) {
+  :root {--size:min(94vw,(100dvh - 130px)*1.155)}
+  .info {gap:5px 1px}
+  h1 {font-size:clamp(18px,5.8vw,25px)}
+  .stage {font-size:13px}
+  .stats {font-size:12px}
+  #guide {font-size:12px}
+  .tools button {height:36px;font-size:11px}
+}
+@media (max-aspect-ratio:6/5) and (max-height:385px) {
+  :root {--size:min(95vw,(100dvh - 109px)*1.155)}
+  #progress,.score .unit,.stage .stage-name {display:none}
+  #guide {font-size:11px}
+  .info {gap:3px 1px;grid-template-areas:"title stage" "guide stats"}
+  .stats {font-size:11px;gap:.4em}
+  .tools button {height:33px;min-height:33px;font-size:10px}
+}
+@media (prefers-reduced-motion:reduce) {*,*::before,*::after {animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <svg id="sky" aria-hidden="true" viewBox="0 0 1200 725" preserveAspectRatio="xMidYMid slice">
+    <g fill="none" stroke="#a0ceff" stroke-width=".75">
+      <circle cx="791" cy="362" r="458" opacity=".15"/>
+      <circle cx="791" cy="362" r="476" stroke-dasharray="1 9" opacity=".42"/>
+      <ellipse cx="850" cy="339" rx="815" ry="273" transform="rotate(-31 850 339)" opacity=".14"/>
+      <path d="M125 0Q190 88 400 114T1020 592" opacity=".08"/>
+    </g>
+    <g id="stars" fill="#b5dcff"/>
+  </svg>
+  <section class="info" aria-label="항로 정보">
+    <div class="brand">
+      <svg viewBox="0 0 48 42" class="mark" aria-hidden="true">
+        <path d="M24 1 47 41H1Z" fill="#7deee9" />
+        <path d="M24 1 47 41 24 28Z" fill="#8987ff"/>
+        <path d="M1 41 24 28 47 41Z" fill="#e8bbff"/>
+        <path d="M24 10 37 34H11Z" fill="#0a152e"/>
+        <path d="m24 17 2 6 5 2-5 1-2 6-2-6-5-1 5-2z" fill="white"/>
+      </svg>
+      PRISM ROUTE
+    </div>
+    <h1>프리즘 항로</h1>
+    <div class="stage"><div class="badge"><b id="stage">01</b><span>/ 07</span></div><span class="stage-name" id="name"></span></div>
+    <div id="progress" aria-hidden="true"></div>
+    <p id="guide"></p>
+    <div class="stats">
+      <div class="score">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#66fff0" d="m12 1 9 7-9 15L3 8Z"/>
+          <path fill="#eaffff" d="m12 1 3 8H3Z"/>
+          <path fill="#8295ff" d="M21 8 12 23l3-14Z"/>
+          <path fill="#1aa7db" d="M3 8 12 23 9 9Z"/>
+        </svg>
+        <b id="hits">0</b><span>/</span><span id="total">4</span>
+      </div>
+      <div class="score"><span class="unit">회전</span><b id="moves">0</b>회</div>
+    </div>
+  </section>
+  <div class="board" role="group" aria-label="유리 거울 보드" aria-describedby="guide keys">
+    <svg class="pane" viewBox="0 0 734 634" aria-hidden="true">
+      <defs>
+        <linearGradient id="rim" x1="0" x2=".88" y1="0" y2="1">
+          <stop stop-color="#94e7ff"/><stop offset=".3" stop-color="#4779be"/><stop offset=".73" stop-color="#373f7d"/><stop offset="1" stop-color="#b491f8"/>
+        </linearGradient>
+        <linearGradient id="tile" x2=".58" y2="1">
+          <stop stop-color="#1c2d51"/><stop offset="1" stop-color="#101939"/>
+        </linearGradient>
+        <linearGradient id="socket" x2=".7" y2="1">
+          <stop stop-color="#38497b"/><stop offset=".52" stop-color="#26345e"/><stop offset="1" stop-color="#111934"/>
+        </linearGradient>
+        <linearGradient id="foil" x2="1" y2=".1">
+          <stop stop-color="#7589ff"/><stop offset=".22" stop-color="#92e6ff"/><stop offset=".45" stop-color="#f9ffff"/>
+          <stop offset=".61" stop-color="#86c3fe"/><stop offset=".84" stop-color="#d69aff"/><stop offset="1" stop-color="#d9cbff"/>
+        </linearGradient>
+        <radialGradient id="halo">
+          <stop stop-color="#fff"/><stop offset=".48" stop-color="#fff" stop-opacity=".52"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+        </radialGradient>
+        <mask id="bloom" maskUnits="userSpaceOnUse" x="-70" y="-70" width="140" height="140">
+          <circle r="68" fill="url(#halo)"/>
+        </mask>
+        <path id="star" d="M0-12 2-2 10 0 2 2 0 12-2 2-10 0-2-2Z"/>
+        <g id="gem">
+          <path d="M0-32 25-14 24 9 0 33-24 9-25-14Z" fill="currentColor" stroke="currentColor" stroke-width="3"/>
+          <path d="M0-33 11-10-25-14Z" fill="#fff" opacity=".74"/>
+          <path d="M-25-14-10-9 0 32-24 9Z" fill="#0e396e" opacity=".45"/>
+          <path d="M25-14 11-10 0 32 24 9Z" fill="#171453" opacity=".42"/>
+          <path d="M0-31-10-9 11-10Z" fill="#fff" opacity=".45"/>
+          <path d="M-10-9 11-10 0 32Z" fill="#fff" opacity=".22"/>
+          <path d="M-25-14 0-32 25-14 24 9 0 33-24 9-25-14 11-10 0 33-10-9 0-32 11-10 25-14" stroke="white" opacity=".5" fill="none" stroke-width="1.7"/>
+        </g>
+      </defs>
+      <rect x="1" y="1" width="732" height="632" rx="34" fill="#09132b" stroke="url(#rim)" stroke-width="2"/>
+      <rect x="8" y="8" width="718" height="618" rx="27" stroke="#9dccff" stroke-opacity=".18" fill="none"/>
+      <g id="tiles"></g>
+      <g id="rays" fill="none" stroke-linecap="round"></g>
+      <g id="crystals"></g>
+      <g id="mirrors"></g>
+    </svg>
+    <div id="controls"></div>
+    <div id="finish" hidden>
+      <svg viewBox="-65 -65 130 130" aria-hidden="true">
+        <g fill="none" stroke="#b1f5ff"><circle r="57" opacity=".5" stroke-dasharray="1 6"/><circle r="48" opacity=".37"/></g>
+        <use href="#gem" color="#75ffec"/><use href="#star" fill="white" x="26" y="-26"/>
+      </svg>
+      <h2 id="complete"></h2>
+      <p id="result"></p>
+      <button class="advance" id="advance"></button>
+    </div>
+  </div>
+  <div class="tools" role="group" aria-label="조작">
+    <button id="undo" title="한 수 전으로 (U)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4-5 5 5 5M3 9h11a6 6 0 1 1 0 12H9"/></svg>되돌리기
+    </button>
+    <button id="reset" title="현재 항로 초기화 (R)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.3 7M3 5v6h6"/></svg>초기화
+    </button>
+    <button id="hint" title="도움이 될 거울 표시 (H)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18c0-5-4-4-4-9a7 7 0 0 1 14 0c0 5-4 4-4 9H9Zm1 3h4m-2-4v-5l-2-2m2 2 2-2"/></svg>힌트
+    </button>
+    <button id="sound" aria-pressed="false" aria-label="소리 켜기" title="소리 전환 (M)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3Z"/><path id="wave" d="m17 10 5 5m0-5-5 5"/></svg>
+      <span id="soundLabel">소리 끔</span>
+    </button>
+    <p class="keys" id="keys">← → 거울 선택　·　Space 회전</p>
+  </div>
+  <div class="sr" id="status" role="status" aria-atomic="true"></div>
+</main>
+<script>
+'use strict'
+// Rows 1–6 from the top, columns A–G from the left. One bit rotates one mirror.
+const levels = [
+  ['첫 빛','A5>','B5 B2 F2 F5','B4 D2 F4 D5','',12],
+  ['달의 고리','D6^','D4 B4 B2 F2 F5','D5 F3 B5 C2','',19],
+  ['교차점','A2>','F2 F5 B5 B3 D3 D1','B1 F4 D5 C1 B4','',29],
+  ['쌍둥이별','D6^','B3 B1 F3 F5','D5 F4 G5 A1','D3',5],
+  ['빛의 계단','A3>','C1 F1 F5 C5 B5 B2','G2 B3 G5 D1 C2','C3',34],
+  ['은하의 문','D6^','B4 B2 E2 F4 F1 C1 C5','E5 D2 A5 E1 D1 F3','D4',82],
+  ['북극성','D6^','B4 B2 E2 F4 F1 C1 C5 E5','E4 B3 D2 G4 D1 A5','D4 E1',101],
+].map(([name,start,glass,gems,prisms,mask]) => ({
+  name, source:start.slice(0,2), dir:'^>v<'.indexOf(start[2]), glass:glass.split(' '),
+  gems:gems.split(' '), prisms:prisms ? prisms.split(' ') : [], mask,
+}))
+const $ = id => document.getElementById(id)
+const pad = n => String(n).padStart(2,'0')
+const cells = Array.from({length:42},(_,i) => 'ABCDEFG'[i%7]+(Math.floor(i/7)+1))
+const dx = [0,1,0,-1], dy = [-1,0,1,0]
+const center = id => [67+100*(id.charCodeAt(0)-65),67+100*(Number(id[1])-1)]
+const place = (id,art) => '<g transform="translate('+center(id).join(' ')+')">'+art+'</g>'
+const palette = ['#39efed','#52bcff','#ae89ff','#ff84d9','#ffbe68','#8affbe']
+const star = '<use href="#star" fill="white"/>'
+let stage=0, level, mask, history=[], scores=[], solutions=[], selection=0, hinted=-1, complete=false
+let audio, bus, sound=false
+
+function tone(notes, duration=.34) {
+  if(!sound || !audio) return
+  if(audio.state==='suspended') audio.resume().catch(()=>{})
+  notes.forEach((note,i) => {
+    const start=audio.currentTime+i*.075
+    const node=audio.createOscillator(), gain=audio.createGain()
+    node.frequency.value=note
+    gain.gain.setValueAtTime(0,start)
+    gain.gain.linearRampToValueAtTime(.054,start+.012)
+    gain.gain.exponentialRampToValueAtTime(.0001,start+duration)
+    node.connect(gain).connect(bus)
+    node.start(start);node.stop(start+duration)
+  })
+}
+function toggleSound(){
+  try {
+    audio ??= new AudioContext()
+    sound=!sound
+    if(sound) {
+      bus=audio.createGain()
+      bus.connect(audio.destination)
+      tone([440,659,880])
+    } else {
+      const muted=bus
+      muted.gain.setTargetAtTime(0,audio.currentTime,.005)
+      setTimeout(()=>muted.disconnect(),50)
+    }
+    $('sound').setAttribute('aria-pressed',String(sound))
+    $('sound').setAttribute('aria-label',sound?'소리 끄기':'소리 켜기')
+    $('soundLabel').textContent=sound?'소리 켬':'소리 끔'
+    $('wave').setAttribute('d',sound?'M17 9q3 3 0 6m2-9q6 6 0 12':'m17 10 5 5m0-5-5 5')
+  } catch {
+    $('soundLabel').textContent='지원 안 됨'
+    $('sound').disabled=true
+  }
+}
+
+// Each directed cell has exactly one outcome. Stop at previously traced states,
+// so even a closed optical loop through two splitters terminates.
+function trace(bits, draw=false) {
+  const pending=[[level.source,level.dir,0]], seen=new Set(), lit=new Map(), lines=[]
+  while(pending.length) {
+    let [cell,dir,hue]=pending.pop()
+    let from=cell
+    const end=point=>{if(draw) lines.push([center(from),point,palette[hue%palette.length]])}
+    while(true) {
+      const i=cells.indexOf(cell), x=i%7+dx[dir], y=Math.floor(i/7)+dy[dir]
+      if(x<0 || y<0 || x>=7 || y>=6) {
+        const [cx,cy]=center(cell)
+        end([cx+dx[dir]*49,cy+dy[dir]*49]); break
+      }
+      cell=cells[y*7+x]
+      if(cell===level.source || seen.has(cell+dir)) {end(center(cell));break}
+      seen.add(cell+dir)
+      if(level.gems.includes(cell) && !lit.has(cell)) lit.set(cell,palette[hue%palette.length])
+      const index=level.glass.indexOf(cell)
+      if(index>=0) {
+        end(center(cell));from=cell;hue++
+        dir^=(bits & (1<<index)) ? 3 : 1
+      } else if(level.prisms.includes(cell)) {
+        end(center(cell))
+        pending.push([cell,(dir+1)%4,hue+3],[cell,(dir+3)%4,hue+1]);break
+      }
+    }
+  }
+  return {lit,lines}
+}
+function distance(bits) {
+  let n=0
+  while(bits) {bits&=bits-1;n++}
+  return n
+}
+function hint(){
+  if(complete) return
+  const best=solutions.reduce((a,b)=>distance(mask^a)<=distance(mask^b)?a:b)
+  const bit=mask^best
+  hinted=Math.log2(bit & -bit)
+  update()
+  choose(hinted,true)
+  tone([523,784])
+}
+function glow(color) {
+  return '<circle r="68" fill="'+color+'" mask="url(#bloom)" opacity=".72"/>'
+}
+function crystal(color) {
+  const aura=color?glow(color):'<circle r="38" fill="#15183b" stroke="#adbfed" stroke-width="2" stroke-dasharray="4 6"/>'
+  return aura+'<use href="#gem" color="'+(color||'#50598e')+'"/>'+
+    (color?'<g class="shine" transform="translate(15 -16) scale(1.55)">'+star+'</g>'+star:
+      '<path d="M0-32 25-14 24 9 0 33-24 9-25-14Z" fill="#16193277" stroke="#bdcaed" stroke-width="2"/>')
+}
+function illuminate(lines) {
+  const rays=lines.map(([a,b,color])=>{
+    const path='M'+a.join(' ')+'L'+b.join(' ')
+    return '<g stroke="'+color+'"><path d="'+path+'" stroke-width="29" opacity=".09"/><path d="'+path+'" stroke-width="16" opacity=".28"/><path d="'+path+'" stroke-width="8"/></g>'+
+      '<path d="'+path+'" stroke-width="3" stroke="white" opacity=".81"/><path class="flow" d="'+path+'" stroke-width="6" stroke="white"/>'
+  })
+  $('rays').innerHTML=rays.join('')
+}
+function drawBoard(){
+  $('tiles').innerHTML=cells.map(id=>{
+    const active=level.glass.includes(id)
+    return place(id, '<rect x="-46" y="-46" width="92" height="92" rx="17" fill="url(#'+(active?'socket':'tile')+')" stroke="'+(active?'#839fdb':'#314775')+'" stroke-width="'+(active?2:1)+'"/>'+
+      (active?'<circle r="34" fill="#070e27" stroke="#6a78a8" stroke-width="2"/><circle r="27" fill="none" stroke="#6575a1" stroke-width="4" stroke-dasharray="2 11"/>':
+      '<path d="M-6 0H6M0-6V6" stroke="#5873a480" stroke-width="1.8"/>' ))
+  }).join('')
+  $('mirrors').innerHTML=level.glass.map(id=>place(id,
+    '<g class="blade"><rect x="-45" y="-5" width="90" height="19" rx="7" fill="#070d2a88"/>'+
+    '<path d="M-48 0-38-10H38L48 0 38 10H-38Z" fill="url(#foil)" stroke="#c1e7ff" stroke-width="2"/>'+
+    '<path d="M-47 0H47L38 10H-38Z" fill="#4530ab" opacity=".48"/>'+
+    '<path d="M-40-2H40" stroke="white" stroke-width="3"/>'+
+    '<path d="M-37-10-29 0-37 10M37-10 29 0 37 10" stroke="white" opacity=".6" fill="none"/></g>'
+  )).join('')
+  $('controls').innerHTML=level.glass.map((id,i)=>{
+    const [x,y]=center(id)
+    return '<button class="glass" data-cell="'+id+'" style="left:'+x/734*100+'%;top:'+y/634*100+'%"></button>'
+  }).join('')
+  Array.from($('controls').children).forEach((button,i)=>{
+    button.onclick=()=>turn(i)
+    button.onfocus=()=>choose(i,false)
+  })
+}
+function choose(i,focus) {
+  selection=(i+level.glass.length)%level.glass.length
+  Array.from($('controls').children).forEach((button,n)=>button.tabIndex=selection===n?0:-1)
+  if(focus) $('controls').children[selection].focus({preventScroll:true})
+}
+function update() {
+  const {lit,lines}=trace(mask,true)
+  illuminate(lines)
+  const source=glow('#5dfff3')+'<circle r="33" fill="#0d2842" stroke="#81fff3" stroke-width="4"/>'+
+    '<g transform="rotate('+level.dir*90+')"><path d="M0-22 19 17 0 10-19 17Z" fill="#83fff4"/><path d="M0-22V10L-19 17Z" fill="white"/></g>'
+  const prism='<circle r="40" fill="#16254d" stroke="#b4c5ff" stroke-width="2"/>'+
+    '<path d="M0-33 32 23H-32Z" stroke="#dbf6ff" stroke-width="2" fill="#6ce7ff"/>'+
+    '<path d="M0-33 32 23 0 5Z" fill="#ae91ff"/><path d="M-32 23 0 5 32 23Z" fill="#ff89c8"/>'+star
+  $('crystals').innerHTML=place(level.source,source)+level.prisms.map(id=>place(id,prism)).join('')+
+    level.gems.map(id=>place(id,crystal(lit.get(id)))).join('')
+  complete=lit.size===level.gems.length
+  level.glass.forEach((id,i)=>{
+    const slash=Boolean(mask & (1<<i)), button=$('controls').children[i]
+    $('mirrors').children[i].firstElementChild.style.transform='rotate('+(slash?45:-45)+'deg)'
+    button.disabled=complete
+    button.classList.toggle('hinted',i===hinted)
+    button.setAttribute('aria-label',id+' 거울 회전 · '+(slash?'오른쪽 아래':'오른쪽 위')+(i===hinted?' · 힌트':''))
+  })
+  $('hits').textContent=lit.size
+  $('total').textContent=level.gems.length
+  $('moves').textContent=history.length
+  $('hint').disabled=complete
+  $('undo').disabled=!history.length || complete
+  $('guide').classList.toggle('hint',hinted>=0)
+  $('guide').innerHTML=complete?'모든 보석에 빛이 닿았어요.':hinted>=0?'금빛 테두리의 거울을<br>한 번 돌려 보세요.':
+    level.prisms.length?'삼각 프리즘은 빛을<br>양옆으로 나눠요.':
+      '<b>거울</b>을 눌러 빛을 꺾고<br>모든 <b>보석</b>을 밝혀 보세요.'
+  $('status').textContent=(stage+1)+'단계 '+level.name+' · 보석 '+level.gems.length+'개 중 '+lit.size+'개 점등. '+history.length+'회 회전.'+
+    (hinted>=0?' '+level.glass[hinted]+' 거울을 돌리세요.':'')
+  $('finish').hidden=!complete
+  if(complete) {
+    const last=stage===levels.length-1
+    const optimal=Math.min(...solutions.map(bits=>distance(bits^level.mask)))
+    $('complete').textContent=last?'일곱 항로 완주!':level.name+' 통과!'
+    $('result').textContent=last?'총 '+(scores.reduce((a,b)=>a+b,0)+history.length)+'회 회전 · 모든 보석 점등':
+      history.length+'회 회전 · '+(optimal===history.length?'최단 경로 발견!':'최단 '+optimal+'회')
+    $('advance').textContent=last?'처음부터 다시':'다음 항로 →'
+    $('status').textContent+=' '+$('complete').textContent
+    $('advance').focus({preventScroll:true})
+  }
+}
+function turn(i) {
+  if(complete) return
+  choose(i,false)
+  history.push(mask)
+  mask^=1<<i
+  hinted=-1
+  update()
+  tone(complete?[523,659,784,1047]:[392+i*32,784+i*64],complete ? .58 : .21)
+}
+function undo(){
+  if(!history.length || complete) return
+  mask=history.pop()
+  hinted=-1
+  update();tone([349,262])
+}
+function reset(){
+  history=[]
+  mask=level.mask
+  hinted=-1
+  update()
+  choose(0,false)
+}
+function start(index){
+  stage=index
+  level=levels[stage]
+  $('stage').textContent=pad(stage+1)
+  $('name').textContent=level.name
+  $('progress').innerHTML=levels.map((_,i)=>'<i class="'+(i<stage?'done':i===stage?'here':'')+'"></i>').join('')
+  solutions=[]
+  for(let n=0;n<(1<<level.glass.length);n++) {
+    if(trace(n).lit.size===level.gems.length) solutions.push(n)
+  }
+  drawBoard()
+  reset()
+}
+$('advance').onclick=()=>{
+  if(!complete) return
+  if(stage===levels.length-1) {scores=[];start(0)}
+  else {scores.push(history.length);start(stage+1)}
+  choose(0,true)
+}
+$('undo').onclick=undo
+$('reset').onclick=()=>{reset();tone([330,440])}
+$('hint').onclick=hint
+$('sound').onclick=toggleSound
+// In an offset sandbox frame Chrome can translate the compatibility click a
+// second time. Keep the original target on a stationary, single-finger tap.
+if (window.parent !== window) {
+  let tap=null
+  document.addEventListener('touchstart',event=>{
+    const finger=event.touches[0]
+    tap=event.touches.length===1
+      ? {button:event.target.closest('button'),x:finger.clientX,y:finger.clientY} : null
+  },{passive:true})
+  document.addEventListener('touchmove',event=>{
+    if(!tap) return
+    const finger=event.touches[0]
+    if(Math.hypot(finger.clientX-tap.x,finger.clientY-tap.y)>12) tap=null
+  },{passive:true})
+  document.addEventListener('touchcancel',()=>{tap=null})
+  document.addEventListener('touchend',event=>{
+    const target=tap
+    tap=null
+    if(!target || !event.cancelable || event.touches.length) return
+    event.preventDefault()
+    target.button?.click()
+  },{passive:false})
+}
+document.addEventListener('keydown',event=>{
+  if(event.ctrlKey || event.metaKey || event.altKey) return
+  const key=event.key.toLowerCase()
+  if(!complete && ['arrowleft','arrowup','arrowright','arrowdown'].includes(key)) {
+    event.preventDefault()
+    choose(selection+(['arrowleft','arrowup'].includes(key)?-1:1),true)
+  } else if(['r','h','u','m'].includes(key) && !event.repeat) {
+    event.preventDefault()
+    $(({r:'reset',h:'hint',u:'undo',m:'sound'})[key]).click()
+  } else if(key===' ' || key==='enter') {
+    if(event.repeat) event.preventDefault()
+    else if(event.target===document.body && !complete) {
+      event.preventDefault()
+      choose(selection,true);turn(selection)
+    }
+  }
+})
+// Stable sky layout across refreshes. No network, storage or external assets.
+let seed=428
+const random=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296)
+$('stars').innerHTML=Array.from({length:210},(_,i)=>{
+  const x=Math.floor(random()*1200), y=Math.floor(random()*725)
+  return i%17===0?'<g transform="translate('+x+' '+y+') scale(.54)" class="spark" style="animation-delay:-'+i/34+'s">'+star+'</g>':
+    '<circle cx="'+x+'" cy="'+y+'" r="'+(.35+random()*1.15)+'" opacity="'+(.2+.65*random())+'"/>'
+}).join('')
+start(0)
+</script>
+</body>
+</html>

@@ -1,0 +1,933 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#061622">
+  <title>유리해 도감</title>
+  <style>
+    :root{
+      color-scheme:dark;--ink:#f7f7ed;--sub:#bfd3d8;--rule:#ccf2ff38;--accent:#88eff2;
+      --ocean:#0a607b;--edge:clamp(22px,5.2vw,104px);--serif:Georgia,"Noto Serif KR",Batang,"AppleMyungjo",serif;
+      font:15px/1.6 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+      color:var(--ink);background:#05111d;letter-spacing:-.035em
+    }
+    *{box-sizing:border-box}
+    body,h1,h2,h3,p,dl,dd,figure{margin:0}
+    body{min-width:230px}
+    button,a{display:inline-flex;align-items:center;justify-content:center;gap:9px;border:0;padding:0;margin:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-decoration:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+    button,a,input{outline-offset:5px}
+    :focus-visible{outline:2px solid var(--accent)}
+    button,a{transition:color .25s,background .25s,border-color .25s}
+    svg{width:1.4em;height:1.4em;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+    [hidden]{display:none!important}
+    .scene{
+      width:100%;height:100dvh;min-height:350px;overflow:hidden;position:relative;isolation:isolate;
+      background:radial-gradient(ellipse 61% 95% at 73% 15%,var(--ocean),transparent 98%),linear-gradient(133deg,#040f19,#071b2b 62%,#06101f);
+      display:grid;grid-template-rows:auto 1fr auto;padding:clamp(15px,4.5vh,55px) var(--edge);container-type:inline-size
+    }
+    .scene::after{
+      content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+      background:linear-gradient(90deg,#020c154d,transparent 62%),linear-gradient(0deg,#03101ab3,transparent 30%)
+    }
+    #water{position:absolute;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none}
+    header,footer,.row,.bar,.nav,.badge,.tools{display:flex;align-items:center}
+    header,footer,.bar{justify-content:space-between}
+    header,footer{position:relative;z-index:2}
+    .brand{display:inline-flex;gap:12px;align-items:center}
+    .brand svg{height:36px;width:36px;stroke:var(--accent)}
+    .brand b{font:700 clamp(17px,1.65vw,28px) var(--serif);letter-spacing:-.055em;white-space:nowrap}
+    .brand small{border-left:1px solid var(--rule);padding-left:14px;color:var(--sub);font-size:12px;letter-spacing:.03em}
+    .tools{gap:12px}
+    .round,.pill{border:1px solid #f1faff60;min-height:43px;border-radius:100px;font-size:14px;white-space:nowrap;background:#05213142}
+    .round{width:43px;flex-shrink:0}
+    .pill{padding:0 19px;font-weight:600}
+    .pill svg{width:17px;height:17px}
+    .round:hover,.pill:hover{background:#daffff20;border-color:#fff}
+    .tools #motion{background:none;border-color:transparent}
+    .tools #motion:hover{background:#daffff22}
+    .text{position:relative;width:44%;align-self:center;padding:18px 0;z-index:1;pointer-events:none}
+    .text a{pointer-events:auto}
+    .badge,.metric,.page-info,.numeral{font-family:"Cascadia Mono","Courier New",monospace;line-height:1.35;letter-spacing:.08em;font-size:clamp(12px,1vw,16px)}
+    .badge{gap:12px;color:var(--accent);font-family:inherit;font-weight:600}
+    .badge::before{content:"";width:34px;height:1px;background:currentColor}
+    .badge span+span{padding-left:12px;border-left:1px solid var(--rule)}
+    h1{font:600 clamp(33px,min(5.05vw,10.4vh),96px)/1.23 var(--serif);letter-spacing:-.085em;margin:clamp(9px,2.2vh,28px) 0 3px -.045em;text-wrap:balance}
+    .latin{font:italic 400 clamp(18px,min(2.2vw,4.1vh),42px)/1.3 Georgia,serif;color:#dbedf0c9;letter-spacing:.015em}
+    #intro{font-size:clamp(14px,min(1.31vw,2.7vh),21px);color:#d1e1e5;font-weight:400;line-height:1.85;letter-spacing:-.028em;word-break:keep-all;margin:clamp(12px,3.3vh,38px) 0;max-width:36ch}
+    dl{display:flex;gap:clamp(14px,3vw,48px);margin-bottom:clamp(15px,4.1vh,45px)}
+    dt{color:var(--sub);font-size:clamp(12px,1vw,16px);line-height:1.5}
+    dd{font:normal clamp(19px,min(1.95vw,3.85vh),36px)/1.4 Georgia,serif;white-space:nowrap;letter-spacing:-.01em}
+    dd small{font-size:.69em;color:var(--sub)}
+    .primary{min-height:clamp(44px,6.2vh,64px);font-size:clamp(14px,1.1vw,18px);padding:0 23px;color:#051825;background:var(--ink);border:none;gap:22px}
+    .primary:hover{background:var(--accent)}
+    #organism{
+      position:absolute;z-index:0;top:50%;left:70%;width:min(66vw,105vh);aspect-ratio:1;
+      transform:translate(-50%,-50%);border-radius:50%;cursor:zoom-in;touch-action:pan-y
+    }
+    #specimen{display:block;width:100%;height:100%;pointer-events:none;animation:drift 10s ease-in-out infinite}
+    @keyframes drift{
+      0%,100%{transform:translate3d(0,.9%,0) rotate(-1deg)}
+      48%{transform:translate3d(0,-1.5%,0) rotate(1.5deg)}
+    }
+    .still #specimen{animation:none}
+    .nav{gap:clamp(13px,1.6vw,30px)}
+    .nav .round{width:46px;min-height:46px}
+    .page-info{display:flex;align-items:center;gap:13px;color:var(--sub);font-size:15px}
+    .page-info b{color:#fff;font-weight:400}
+    .track{height:1px;background:var(--rule);width:clamp(55px,7.8vw,143px)}
+    .track i{display:block;height:1px;background:var(--accent);transition:width .38s}
+    .zoom-link{font-size:14px;gap:8px;padding:9px 1px;color:#e0ecf0}
+    .zoom-link:hover{color:var(--accent)}
+    dialog{
+      --pad:clamp(18px,3.1vw,40px);color:var(--ink);background:#091d2a;
+      border:1px solid var(--rule);border-radius:20px;padding:0;
+      width:min(820px,95%);max-width:none;max-height:93dvh;scrollbar-width:thin;
+      overscroll-behavior:contain;scrollbar-color:#4e707f #0b2434
+    }
+    body:has(dialog[open]){overflow:hidden}
+    dialog::backdrop{background:#020d17ad;backdrop-filter:blur(9px)}
+    dialog[open]{animation:appear .28s ease-out}
+    @keyframes appear{from{opacity:0;transform:translateY(10px)}}
+    .bar{position:sticky;top:0;background:#091d2af7;padding:16px var(--pad);border-bottom:1px solid var(--rule);gap:12px;z-index:2}
+    .bar h2{font:600 clamp(20px,2.3vw,29px) var(--serif);letter-spacing:-.055em}
+    .bar .round{width:38px;min-height:38px}
+    .panel{padding:clamp(16px,2.2vw,26px) var(--pad) var(--pad)}
+    .description{color:var(--sub);font-size:14px;word-break:keep-all}
+    .filters{display:flex;gap:7px;margin:16px 0 20px;flex-wrap:wrap}
+    .filters button{font-size:14px;min-height:38px;padding:0 16px;border-radius:80px;border:1px solid var(--rule)}
+    .filters button:hover{border-color:var(--accent)}
+    .filters button[aria-pressed=true]{background:var(--ink);color:#04101a}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
+    .grid a{position:relative;align-items:flex-start;flex-direction:column;gap:0;padding:14px;border:1px solid var(--rule);border-radius:13px;background:linear-gradient(0deg,#061622,transparent 75%),radial-gradient(ellipse at top,var(--sea),#0c2033);overflow:hidden}
+    .grid a:hover{border-color:var(--accent)}
+    .grid .numeral{position:absolute;top:14px;left:14px;color:#fff;font-size:12px}
+    .grid canvas{height:clamp(85px,18.5vh,165px);aspect-ratio:1;align-self:center;object-fit:contain;width:100%;transition:transform .35s}
+    .grid a:hover canvas{transform:scale(1.07)}
+    .grid strong{font-size:clamp(14px,1.35vw,18px);letter-spacing:-.045em}
+    .grid small{font-size:13px;color:var(--sub)}
+    #journal{width:min(640px,95%)}
+    .note-hero{display:flex;align-items:center;gap:20px;padding-bottom:18px;border-bottom:1px solid var(--rule)}
+    .note-hero canvas{width:28%;aspect-ratio:1;max-width:120px;flex-shrink:0}
+    .note-hero h3{font:600 clamp(21px,3vw,30px) var(--serif);letter-spacing:-.05em}
+    .note-hero .latin{font-size:18px}
+    .note-hero p:last-child{font-size:13px;color:var(--sub);margin-top:4px}
+    .entry{margin-top:18px}
+    .entry h3{color:var(--accent);font-size:14px;margin-bottom:4px}
+    .entry p{font-size:15px;color:#e0ecf0;line-height:1.8;word-break:keep-all}
+    .entry.quoted{padding:14px 18px 17px;background:#ffffff08;border-left:2px solid var(--accent)}
+    #journal .zoom-link{margin-top:15px;font-weight:600;color:var(--accent)}
+    #magnify{width:min(96%,1200px);height:95dvh;max-height:95dvh;overflow:hidden}
+    #magnify[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+    .lens{overflow:hidden;position:relative;display:grid;place-items:center;background:radial-gradient(ellipse,var(--ocean),#06121e 83%);touch-action:none;cursor:grab;outline-offset:-5px}
+    .lens:active{cursor:grabbing}
+    .lens canvas{position:absolute;transform-origin:center center;pointer-events:none}
+    .lens-tools{padding:12px var(--pad);display:flex;align-items:center;justify-content:center;gap:16px;border-top:1px solid var(--rule)}
+    .lens-tools input{min-width:50px;width:min(30vw,235px);accent-color:var(--accent)}
+    .lens-tools output{min-width:4ch;font-size:14px}
+    .lens-tools p{font-size:13px;color:var(--sub)}
+    .lens-tools button{padding:4px 12px;min-height:36px;font-size:13px}
+    #missing{width:min(430px,95%)}
+    #missing a{margin-top:16px}
+    @media(max-height:540px) and (min-aspect-ratio:5/4){
+      .scene{--edge:4.8vw;padding-block:15px}
+      .text{padding:8px 0;width:47%}
+      .brand svg{width:30px;height:30px}
+      .round,.pill,.nav .round{min-height:38px}
+      .round,.nav .round{width:38px}
+      .pill{font-size:13px;padding-inline:16px}
+      h1{margin:8px 0 2px}
+      #intro{line-height:1.62;font-size:13px;margin:10px 0}
+      dl{margin-bottom:13px}
+      dd{font-size:18px}
+      .badge{font-size:11px}
+      .zoom-link{font-size:13px}
+    }
+    @media(max-height:410px) and (min-aspect-ratio:5/4){
+      .scene{padding-block:9px;min-height:303px}
+      #intro{margin:6px 0}
+      h1{font-size:7.8vh}
+      dl{display:none}
+      .latin{font-size:16px}
+    }
+    @media(max-aspect-ratio:5/4){
+      .scene{
+        min-height:405px;grid-template-rows:auto 1fr auto auto;--edge:6vw;
+        padding:clamp(10px,2.8vh,25px) var(--edge);gap:clamp(6px,1.5vh,12px);
+        background:radial-gradient(ellipse 91% 63% at 57% 17%,var(--ocean),transparent 100%),linear-gradient(#061221,#061823)
+      }
+      .brand{display:grid;grid-template-columns:auto auto;gap:0 8px}
+      .brand svg{grid-row:1/3}
+      .brand svg{width:29px;height:29px}
+      .brand small{display:block;padding:0;border:none;font-size:10px;line-height:1.2;letter-spacing:.01em}
+      .tools{gap:5px}
+      .round,.pill,.nav .round{min-height:40px}
+      .round,.nav .round{width:40px}
+      .pill{padding-inline:15px;font-size:13px}
+      #organism{position:relative;left:auto;top:auto;transform:none;min-height:0;max-height:100%;width:100%;height:100%;aspect-ratio:auto;display:grid;place-items:center}
+      #specimen{position:absolute;width:min(112%,61vh);height:auto;max-height:125%;object-fit:contain}
+      .text{width:100%;padding:0;text-align:center}
+      .badge{gap:9px;justify-content:center;font-size:12px}
+      .badge::before{display:none}
+      .badge span+span{padding-left:9px}
+      h1{font-size:clamp(27px,min(9vw,5.1vh),50px);margin:6px 0 2px}
+      .latin{font-size:clamp(16px,2.4vh,21px)}
+      #intro{font-size:clamp(13px,2vh,17px);margin:clamp(7px,1.5vh,16px) auto;line-height:1.6}
+      dl{justify-content:center;gap:35px;margin-bottom:13px}
+      dd{font-size:19px}
+      .nav{gap:12px}
+      .page-info{gap:8px;font-size:13px}
+      .track{width:11vw}
+      .zoom-link{font-size:13px}
+      .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+      .grid a{padding:9px}
+      .grid .numeral{font-size:10px;top:7px;left:7px}
+      .grid canvas{height:clamp(80px,16vh,150px)}
+      .grid small{font-size:11px}
+      .lens-tools p{display:none}
+      .filters{gap:5px}
+      .filters button{font-size:13px;padding:0 clamp(7px,2.4vw,14px)}
+    }
+    @media(max-aspect-ratio:5/4) and (max-height:699px){
+      .scene{padding-block:10px;min-height:355px;gap:4px}
+      dl{display:none}
+      .tools{gap:0}
+      .nav .round,.round,.pill{min-height:36px}
+      .nav .round,.round{width:36px}
+      .badge{font-size:11px}
+      #intro{font-size:13px;line-height:1.45;margin:7px auto 10px}
+      .latin{font-size:15px}
+      .primary{min-height:38px}
+      h1{font-size:clamp(24px,5.4vh,34px);margin:4px auto 1px}
+    }
+    @media(max-aspect-ratio:5/4) and (max-height:525px){
+      .scene{min-height:294px}
+      .badge,#intro,.primary{display:none}
+      .text{padding-bottom:5px}
+      #mobile-note{display:inline-flex!important;background:var(--ink);color:#061724;font-weight:600;padding-inline:13px}
+      .nav{gap:8px}
+      .nav .page-info{gap:6px}
+      .zoom-link{width:36px;height:36px;border-radius:50%;border:1px solid var(--rule)}
+      .zoom-link span{display:none}
+      .track{display:none}
+      .page-info:has(.track) b::after{content:" /";color:var(--sub)}
+    }
+    @media(max-width:370px){
+      .scene{--edge:4.6vw}
+      .brand b{font-size:16px}
+      .nav{gap:6px}
+      .nav .round{width:34px;min-height:34px}
+      .filters button{font-size:12px;padding-inline:7px}
+      .nav .page-info{font-size:12px;gap:4px}
+      .lens-tools{gap:8px}
+      .bar h2{font-size:18px}
+      .grid a strong{font-size:13px}
+    }
+    @media(prefers-reduced-motion:reduce){
+      *{transition:none!important}
+      dialog[open]{animation:none}
+    }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true">
+    <defs>
+      <symbol id="close" viewBox="0 0 24 24"><path d="M6 6 18 18M6 18 18 6"/></symbol>
+      <symbol id="lens" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></symbol>
+      <symbol id="go" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    </defs>
+  </svg>
+  <main class="scene">
+    <canvas id="water" aria-hidden="true"></canvas>
+    <header>
+      <a class="brand" href="#glass" aria-label="유리해 도감 첫 표본">
+        <svg viewBox="0 0 42 42" aria-hidden="true">
+          <path d="M3 23a18 18 0 0 1 36 0M5 23q5-5 11 0t11 0 10 0M11 24q-1-11 10-19 11 8 10 19M21 5v20M6 29q5-5 10 0t11 0 10 0M11 34q4-1 8 2t11-2"/>
+        </svg>
+        <b>유리해 도감</b><small>상상의 해양 생물</small>
+      </a>
+      <nav class="tools" aria-label="도감 도구">
+        <button class="round" id="motion" aria-label="움직임 멈추기"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="2.6" d="M9 6v12M15 6v12"/></svg></button>
+        <a class="pill" id="index-link" href="#glass/index">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          전체 도감
+        </a>
+      </nav>
+    </header>
+    <a id="organism" href="#glass/zoom" aria-label="생물 확대 관찰"><canvas id="specimen" width="1500" height="1500"></canvas></a>
+    <article class="text" aria-live="polite" aria-atomic="true">
+      <div class="badge"><span id="layer"></span><span id="order"></span></div>
+      <h1></h1>
+      <p class="latin" id="latin" lang="la"></p>
+      <p id="intro"></p>
+      <dl>
+        <div><dt>서식 수심</dt><dd id="depth"></dd></div>
+        <div><dt>몸길이</dt><dd id="length"></dd></div>
+      </dl>
+      <a class="primary pill" id="notes-link" href="#glass/notes">관찰 기록 <svg aria-hidden="true"><use href="#go"/></svg></a>
+    </article>
+    <footer>
+      <nav class="nav" aria-label="표본 탐색">
+        <a id="prev" class="round" href="#veil" aria-label="이전 표본"><svg style="transform:rotate(180deg)" aria-hidden="true"><use href="#go"/></svg></a>
+        <div class="page-info"><b id="number"></b><div class="track"><i></i></div><span id="total"></span></div>
+        <a id="next" class="round" href="#bloom" aria-label="다음 표본"><svg aria-hidden="true"><use href="#go"/></svg></a>
+      </nav>
+      <a hidden id="mobile-note" href="#glass/notes" class="pill">관찰 기록</a>
+      <a class="zoom-link" id="zoom-link" href="#glass/zoom" aria-label="확대 관찰"><svg aria-hidden="true"><use href="#lens"/></svg><span>확대 관찰</span></a>
+    </footer>
+  </main>
+  <dialog id="index" aria-labelledby="index-title">
+    <div class="bar"><h2 id="index-title">전체 도감</h2><button class="round close" aria-label="도감 닫기"><svg aria-hidden="true"><use href="#close"/></svg></button></div>
+    <div class="panel">
+      <p class="description">상상의 바다 ‘유리해’에 사는 여섯 생물입니다. 수심별로 골라보세요.</p>
+      <div class="filters" role="group" aria-label="수심별 분류"></div>
+      <div class="grid"></div>
+    </div>
+  </dialog>
+  <dialog id="journal" aria-labelledby="record-title">
+    <div class="bar"><h2 id="record-title">관찰 기록</h2><button class="round close" aria-label="관찰 기록 닫기"><svg aria-hidden="true"><use href="#close"/></svg></button></div>
+    <article class="panel">
+      <figure class="note-hero">
+        <canvas width="320" height="320" aria-hidden="true"></canvas>
+        <figcaption><h3></h3><p class="latin" lang="la"></p><p id="traits"></p></figcaption>
+      </figure>
+      <div class="entry"><h3>생김새</h3><p id="shape"></p></div>
+      <div class="entry"><h3>사는 방식</h3><p id="habits"></p></div>
+      <div class="entry quoted"><h3>탐사 일지</h3><p id="field"></p></div>
+      <a class="zoom-link" href="#glass/zoom"><svg aria-hidden="true"><use href="#lens"/></svg>표본 확대</a>
+      <p class="description">이 도감의 생물, 학명, 서식지와 탐사 기록은 모두 창작입니다.</p>
+    </article>
+  </dialog>
+  <dialog id="magnify" aria-labelledby="zoom-title">
+    <div class="bar"><h2 id="zoom-title"></h2><button class="round close" aria-label="확대 관찰 닫기"><svg aria-hidden="true"><use href="#close"/></svg></button></div>
+    <div class="lens" tabindex="0" aria-label="드래그 또는 방향키로 이동"><canvas width="1500" height="1500"></canvas></div>
+    <div class="lens-tools">
+      <p>드래그 또는 방향키로 이동</p>
+      <input id="scale" aria-label="확대 비율" type="range" min="100" max="300" step="10" value="190">
+      <output for="scale">190%</output><button class="pill" id="reset">원래 크기</button>
+    </div>
+  </dialog>
+  <dialog id="missing" aria-labelledby="missing-title">
+    <div class="panel"><h2 id="missing-title">표본을 찾을 수 없어요</h2><p>도감에서 다른 생물을 골라보세요.</p><a class="pill" href="#glass/index">전체 도감</a></div>
+  </dialog>
+<script>
+'use strict'
+
+// Six original imaginary specimens from the same ecosystem.
+const waters=['전체','햇살층','안개층','적막층']
+const species=[
+  {
+    id:'glass',name:'유리등불해파리',latin:'Lucerna vitrea',zone:2,order:'등불해파리류',
+    depth:'320–620',size:'42–68',ocean:'#0a586d',accent:'#87e6ed',
+    caption:'해 질 무렵마다 긴 촉수를 펼쳐, 어둠 속에 작은 주황빛 등불을 켭니다.',
+    shape:'투명한 갓의 가장자리에는 작은 유리구슬 같은 감각기가 줄지어 있다. 안쪽에서 비치는 주황빛은 먹이를 감싸는 주름 사이에 사는 불씨말의 군락이다.',
+    habits:'해가 지면 몸속 불씨말에 산소를 보내 빛을 낸다. 불빛에 모여드는 실새우 중 일부만 잡아먹고 나머지는 아가미 숲에 풀어 놓는다.',
+    note:'잠수정의 등을 모두 껐다. 어둠에 눈이 익자 작은 등불 뒤로 눈에 보이지 않던 긴 실들이 드러났다. 바다에 불이 켜진 건지, 하늘에 별이 내린 건지.'
+  },{
+    id:'bloom',name:'산호날개',latin:'Petalora rubra',zone:1,order:'나비연체류',
+    depth:'30–110',size:'6–9',ocean:'#624953',accent:'#ffb29d',
+    caption:'파도에 번지는 산호빛 날개. 날개맥에 스민 색으로 그날 먹은 꽃가루를 알아봅니다.',
+    shape:'좌우에 큰 꽃잎 한 쌍과 작은 꽃잎 한 쌍이 달렸다. 바깥쪽 맥은 붉고 가운데 맥은 금빛이다. 입 앞에 돋은 부드러운 더듬이가 물살을 읽는다.',
+    habits:'얕은 수면에 떠 있는 유영화의 꽃가루를 핥아 먹는다. 햇빛이 가장 밝은 한낮에는 날개를 겹쳐 접고, 한 장의 낙엽처럼 바닥으로 천천히 가라앉는다.',
+    note:'새벽 내내 따라다니던 한 마리가 산호밭으로 날아갔다. 잃어버렸다 싶어 돌아서는데, 꽃밭 전체가 일제히 날갯짓을 시작했다.'
+  },{
+    id:'coil',name:'나선별조개',latin:'Orbita stella',zone:2,order:'은하조개류',
+    depth:'740–890',size:'18–24',ocean:'#5b4941',accent:'#ffd693',
+    caption:'자라면서 한 칸씩 늘어나는 황금빛 방에 지나온 바다의 물을 남겨 둡니다.',
+    shape:'껍데기의 안쪽이 비쳐 나선형으로 이어진 작은 방들이 보인다. 가장 오래된 방은 안쪽의 흰 점만 한 크기다. 입구 아래에는 길이가 다른 실 모양 발이 뻗어 있다.',
+    habits:'깊은 곳으로 이동할 때는 가장 바깥쪽 방에 바닷물을 들여 보내고, 떠오를 때는 물을 비운다. 안쪽 방은 한 번 닫히면 다시 열리지 않는다.',
+    note:'해저 모래에서 빈 껍데기를 하나 주웠다. 현미경 아래 마지막 방에서 어린 불씨말 무리가 돌고 있었다. 작은 방마다 다른 바다가 산다.'
+  },{
+    id:'prism',name:'새벽빗해파리',latin:'Aurora ciliaris',zone:3,order:'색동빗살류',
+    depth:'1,200–2,300',size:'14–21',ocean:'#143c64',accent:'#9bd3ff',
+    caption:'햇빛이 닿지 않는 물속에서 무지개가 흐릅니다. 빗살마다 색이 달라요.',
+    shape:'한 방울의 물처럼 매끈한 몸에 길고 가는 빗살 띠가 둘러져 있다. 몸 안에는 푸른 심지가 있고, 그 아래로 가늘게 말린 한 쌍의 더듬이가 이어진다.',
+    habits:'빗살을 차례로 젓고 몸에서 낸 빛을 흩뜨린다. 물살이 거세면 띠마다 제각각 움직이다가, 수면이 잔잔한 날에는 모든 띠가 같은 리듬을 탄다.',
+    note:'수심계는 이천 미터. 시계를 확인하지 않고도 새벽인 줄 알았다. 선창을 가로지르는 빛의 행렬은 꼭 그 시간에만 나타났다.'
+  },{
+    id:'garden',name:'유영화',latin:'Flora pelagia',zone:1,order:'떠돌이꽃류',
+    depth:'60–170',size:'22–37',ocean:'#453c74',accent:'#dfbcff',
+    caption:'바닥에 뿌리를 내리지 않고 떠도는 꽃. 달이 차오르면 보랏빛 촉수가 열립니다.',
+    shape:'꽃잎처럼 보이는 것은 속이 빈 촉수다. 여린 촉수일수록 안쪽에 돋고 다 자란 촉수는 자줏빛을 띤다. 가운데 금빛 고리는 밤에만 모습을 드러낸다.',
+    habits:'둥근 몸 아래에 공기를 가둬 떠다닌다. 금빛 고리에서 뿜어내는 가루를 먹으러 온 산호날개는 멀리 떨어진 유영화까지 작은 포자를 옮겨 준다.',
+    note:'어젯밤 수면에 풀어 둔 표식과 유영화가 나란히 흘러왔다. 아침에는 없던 꽃잎이 한 장 더 피었다. 한참을 보고서야 그게 산호날개인 줄 알았다.'
+  },{
+    id:'veil',name:'밤비늘가오리',latin:'Velaria noctis',zone:3,order:'밤날개류',
+    depth:'2,000–3,200',size:'165–240',ocean:'#163966',accent:'#92dafa',
+    caption:'등에 별자리를 품고 헤엄치는 밤의 여행자. 빛나는 비늘의 무늬는 저마다 다릅니다.',
+    shape:'폭넓은 가슴지느러미 양쪽에 작은 빛점이 흩어져 있다. 긴 꼬리의 끝에 달린 푸른 줄무늬는 나이가 들수록 한 겹씩 늘어난다.',
+    habits:'새벽빗해파리가 지나간 물길을 따라 수백 킬로미터를 이동한다. 동료가 보이지 않으면 날개를 접었다 펴며 등에 새겨진 무늬를 반짝인다.',
+    note:'돌아오는 길에 날개 한쪽이 꼭 작은 국자처럼 빛나는 개체를 만났다. 작년 이맘때 서쪽 해구에서 마주친 바로 그 친구였다.'
+  }
+]
+const $=selector=>document.querySelector(selector)
+const $$=selector=>Array.from(document.querySelectorAll(selector))
+const {PI,sin,cos,pow,abs,min,max,sqrt}=Math, tau=2*PI
+const pad=n=>String(n).padStart(2,'0')
+const clamp=(n,lo,hi)=>max(lo,min(hi,n))
+function generator(seed){
+  return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+}
+
+// The plate is drawn at editorial scale. Its geometry is independent of the screen size.
+function illustrate(canvas,index){
+  const c=canvas.getContext('2d'), random=generator(180+index*7)
+  c.clearRect(0,0,canvas.width,canvas.height)
+  c.save()
+  c.scale(canvas.width/1000,canvas.height/1000)
+  c.lineCap='round';c.lineJoin='round'
+  const alpha=(color,a)=>color+Math.round(clamp(a,0,1)*255).toString(16).padStart(2,'0')
+  const stops=(g,colors)=>{colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g}
+  const radial=(x,y,r,...colors)=>stops(c.createRadialGradient(x,y,0,x,y,r),colors)
+  const grad=(x,y,x1,y1,...colors)=>stops(c.createLinearGradient(x,y,x1,y1),colors)
+  function dot(x,y,r,color,ry=r){
+    c.beginPath();c.ellipse(x,y,r,ry,0,0,tau);c.fillStyle=color;c.fill()
+  }
+  function light(x,y,r,color,strength=.5){
+    dot(x,y,r,radial(x,y,r,alpha(color,strength),alpha(color,strength*.22),alpha(color,0)))
+  }
+  function draw(stroke,width,fill,closed){
+    if(closed)c.closePath()
+    if(fill){c.fillStyle=fill;c.fill()}
+    if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke()}
+  }
+  function curve(fn,stroke,width,fill=null,n=80){
+    c.beginPath()
+    for(let i=0;i<=n;i++){
+      const [x,y]=fn(i/n)
+      i?c.lineTo(x,y):c.moveTo(x,y)
+    }
+    draw(stroke,width,fill,!!fill)
+  }
+  function band(a,b,fill,n=52){
+    curve(t=>t<.5?a(2*t):b(2-2*t),null,0,fill,n*2)
+  }
+  function pearl(x,y,r,tone='#99efff',glow=true){
+    if(glow)light(x,y,r*5,tone,.48)
+    dot(x,y,r,tone)
+    dot(x-r*.12,y-r*.18,r*.58,'#ffffffdc')
+  }
+  // Fine threads and ruffled ribbons.
+  function silk(ax,ay,len,dx,thickness,color,ruffle=0){
+    const phase=random()*tau,freq=4+random()*9,wave=9+random()*30
+    const p=(t,side=0)=>{
+      const x=ax+dx*t+sin(t*freq+phase)*wave*sin(PI*t*.85)+sin(19*t+phase)*7*t
+      const edge=thickness*(1-t)*side*(.66+.32*sin(53*t+phase))
+      return [x+edge+ruffle*sin(70*t+phase)*sin(PI*t),ay+t*len+edge*.45*sin(t*59)]
+    }
+    const fade=grad(ax,ay,ax,ay+len,alpha(color,.75),alpha(color,.58),alpha(color,.15))
+    if(thickness>3){
+      band(t=>p(t,-1),t=>p(t,1),grad(ax,ay,ax,ay+len,alpha(color,.5),alpha(color,.15),alpha(color,.02)),175)
+      for(let j=0;j<11;j++)curve(t=>p(t,j/5-1),j===0||j===10?fade:alpha(color,.15),j===0?1.5:.72,null,180)
+      for(let j=0;j<150;j++){
+        const t=j/150
+        curve(v=>p(t,v*2-1),alpha(color,(.2+.08*cos(t*54))*(1-t)),.6,null,2)
+      }
+    }else curve(p,fade,thickness,null,135)
+    if(random()<.33)pearl(...p(.98),.9,color)
+  }
+
+  function jelly(){
+    c.translate(522,447);c.rotate(.29);c.scale(.965,.965)
+    light(0,-80,410,'#2799bb',.24)
+    light(0,80,310,'#ef8063',.16)
+    // Rim, rear fringe and long feeding filaments.
+    const arch=(u,t)=>{
+      const a=t*1.505, longitude=u+.035*sin(PI*t)*sin(7*u)
+      const radius=311*sin(a)*(1+.012*cos(u*20)*t*t+.012*sin(u*4))
+      const y=-314+340*(1-cos(a))**.94
+      return [radius*sin(longitude),y+64*sin(a)*cos(longitude)+6*cos(20*u)*t**4]
+    }
+    const rim=u=>arch(u,1)
+    for(let i=0;i<55;i++){
+      const u=random()*tau,[x,y]=rim(u)
+      const len=(235+random()*283)*(1-abs(x)*.00082)
+      silk(x,y-3,len,-x*(.18+random()*.37)+random()*68-34,.42+random()*1.25,i%3?'#a2f5ff':'#f69c7b')
+    }
+    for(let i=0;i<19;i++){
+      const x=random()*300-150
+      silk(x,-12,215+random()*264,random()*80-x*.32,6+random()*14,i%3?'#ff9564':'#a5faff',4+random()*6)
+    }
+    for(let i=0;i<8;i++)silk(i*32-116,-18,242+random()*150,random()*80-22,13+random()*12,i%2?'#ffbd83':'#ffd1ac',8)
+    // Suspended warm organ, braided with pearl rows.
+    dot(0,-9,260,radial(0,-14,244,'#ffedafcc','#f9682e77','#fd592500'),85)
+    for(let i=0;i<52;i++){
+      const u=i*tau/52
+      const x=137*sin(u),y=17*cos(u)-6
+      const p=(t,d)=>[x*(.78+.24*sin(PI*t))+d*17*sin(PI*t),y-(112+21*cos(u*3))*t+11*sin(t*8+u)]
+      band(t=>p(t,-1),t=>p(t,1),grad(0,-142,0,25,'#ffe6a535','#ff95559a','#f36d2a4a'))
+      curve(t=>p(t,-1),'#ffebb090',1.3)
+    }
+    light(0,-44,148,'#ff9d4a',.8)
+    light(0,-39,89,'#fff2c0',.75)
+    for(let i=0;i<730;i++){
+      const u=random()*tau,r=pow(random(),.62)
+      const x=171*r*sin(u),y=-38+74*r*cos(u)+abs(x)*.18
+      dot(x,y,random()*3+.4,i%3?'#ffedd684':'#ff944b9a')
+    }
+    // Translucent bell. Its surface follows raised radial ribs.
+    const bell=grad(0,-310,0,72,'#bdffffc4','#48dbf170','#17668a45','#133d5558','#4fbbd573')
+    band(t=>arch(-PI/2,t),t=>arch(PI/2,t),bell)
+    const crown=radial(-81,-218,258,'#caffff51','#98ffff25','#93ffff00')
+    band(t=>arch(-PI/2,t),t=>arch(PI/2,t),crown)
+    for(let i=0;i<44;i++){
+      const u=(i/44-.5)*PI,d=PI/44
+      const shade=i%2?'#003e5f22':'#d6ffff18'
+      band(t=>arch(u,t),t=>arch(u+d,t),shade)
+    }
+    for(let i=0;i<360;i++){
+      const u=(i/360-.5)*PI
+      const intensity=.045+.22*pow(.5+.5*cos(20*u),4)
+      curve(t=>arch(u,t),alpha('#bdffff',intensity),random()*1.4+.36)
+    }
+    for(let i=0;i<21;i++){
+      const u=(i/20-.5)*PI
+      curve(t=>arch(u,t),'#ffffff47',2.8)
+      curve(t=>arch(u+.01,t),'#eeffffbd',.85)
+      for(let j=1;j<65;j++){
+        const v=j/65
+        const [x,y]=arch(u+.024*sin(v*42),v)
+        dot(x,y,.4+random()*1.72,'#e7ffff7f')
+      }
+    }
+    for(let i=0;i<2400;i++){
+      const u=(random()-.5)*PI,t=pow(random(),.7),[x,y]=arch(u,t)
+      dot(x,y,.3+random()**2*1.7,alpha('#e7ffff',.1+random()*.48))
+    }
+    for(let i=0;i<12;i++){
+      const t=.934+i*.0052
+      curve(u=>arch((u-.5)*PI,t),'#a0fcff50',1.5)
+    }
+    for(const s of [-1,1]){
+      curve(t=>arch(s*PI*.5,t),'#9efeff49',12)
+      curve(t=>arch(s*PI*.5,t),'#dafcffde',2.1)
+    }
+    for(let i=0;i<165;i++){
+      const u=(i/165-.5)*PI,[x,y]=rim(u)
+      const r=1.8+random()*2.9
+      pearl(x,y,r,i%4?'#9cfcff':'#ffe4be')
+      if(i%2===0){
+        const l=12+random()*29
+        curve(t=>[x-x*.0002*l*t+sin(t*5+u*40)*2,y+l*t],'#acfbffc4',.95)
+      }
+    }
+    for(let i=0;i<26;i++){
+      const u=random()*2.9-1.45,[x,y]=arch(u,.9+random()*.09)
+      silk(x,y,140+random()*260,-x*.27+random()*80-40,.6+random()*1.35,i%4?'#adf6ff':'#ffcf9d')
+    }
+    for(const [x,y] of [[-172,-195],[88,-225],[-240,-112],[194,-34],[12,12]])light(x,y,91,'#aeffff',.2)
+  }
+  function wings(){
+    c.translate(500,535);c.rotate(-.21);c.scale(.824,.824)
+    light(0,-10,460,'#ff8077',.23)
+    for(const sign of [-1,1]){
+      c.save();c.scale(sign,1)
+      for(let k=0;k<2;k++){
+        const direction=k?1:-1
+        const wing=(t,r)=>{
+          const span=370*sin(t*2.04)*(k?.77:1)
+          const tilt=sin(PI*t)
+          return [22+span*(.67+r*.36)+4*tilt*sin(38*t+r*4),direction*(12+t*(k?340:375)*(1-r*.61)-127*r*tilt+12*t*sin(7*r))]
+        }
+        for(let j=0;j<72;j++){
+          const r=j/72
+          const shade=grad(0,0,320,direction*170,'#ff8a5c9a','#fd6647a3','#ffb7a94f','#ffa89759')
+          band(t=>wing(t,r),t=>wing(t,r+1/72),shade)
+          curve(t=>wing(t,r),j%3===0?'#ffe9bca8':'#ffdb9a33',j%6===0?2.6:1)
+          const [x,y]=wing(1,r)
+          pearl(x,y,1.8+random()*1.6,'#ffdeb8')
+        }
+        for(let j=0;j<650;j++){
+          const [x,y]=wing(.27+random()*.72,random())
+          dot(x,y,random()*2.3,'#ffebc571')
+        }
+        for(let a=0;a<13;a++){
+          const t=.89+a*.008
+          curve(r=>wing(t,r),'#fff3cb76',.88)
+        }
+        curve(r=>wing(1,r),'#ffe5ba',2.8)
+        curve(t=>wing(t,0),'#ffe5ba',1.7)
+      }
+      c.restore()
+    }
+    for(let i=0;i<52;i++){
+      const u=i/52
+      const x=9*sin(8*u),y=-148+362*u
+      dot(x,y,12+31*sin(PI*u),grad(-46,y,46,y,'#ffb275','#9f3b32','#fa7044','#ffcc8a'),21)
+      pearl(x+14*sin(u*54),y,1.7,'#fff6d6',false)
+    }
+    for(const s of [-1,1]){
+      c.save();c.scale(s,1)
+      for(let j=0;j<5;j++)curve(t=>[14+109*t*t+j*t*6+18*sin(t*6),-143-t*(190+10*j)],'#ffb3898c',2.5)
+      pearl(118,-332,7,'#ffce8b')
+      pearl(16,-135,9,'#ffe6a3')
+      for(let j=0;j<9;j++)silk(3,122,217+random()*54,random()*60+22,1.9,'#ffbd92')
+      c.restore()
+    }
+  }
+  function shell(){
+    c.translate(458,431);c.rotate(-.22);c.scale(.883,.883)
+    light(0,0,480,'#ee8235',.2)
+    for(let i=0;i<60;i++)silk(146+random()*160,96,171+random()*310,random()*244-209,i%5?random()*2:random()*14,i%3?'#ffb465':'#fff4be',3)
+    const turns=PI*6.36
+    const coil=(t,k)=>{
+      const u=t*turns-.49,r=20*Math.exp(t*2.93)*(1-k*.59)
+      return [cos(u)*r,sin(u)*r]
+    }
+    for(let j=0;j<85;j++){
+      const t=j/85,l=1/85
+      const [x,y]=coil(t,0),[a,b]=coil(t,1)
+      const striation=(v,k)=>coil(t+l*(v+.74*sin(k*PI)),k)
+      const g=grad(x,y,a,b,'#ffefb7','#cc783a','#fcb953','#a94e24','#673026')
+      band(k=>striation(0,k),k=>striation(1,k),g)
+      for(let m=0;m<10;m++)curve(k=>striation(m/10,k),m===0?'#fff4be':'#ffd6a14a',m===0?2:1)
+      for(let m=0;m<20;m++){
+        const [px,py]=striation(random(),random())
+        dot(px,py,.8+2*random(),'#ffe2a571')
+      }
+      pearl(x,y,.7+3.6*t,'#ffe9b4',j%3===0)
+    }
+    for(let i=0;i<8;i++)curve(t=>coil(t,i/65),'#fff1b482',.8,null,350)
+    curve(t=>coil(t,0),'#fff9d3',2,null,400)
+    pearl(0,0,17,'#ffdf88')
+  }
+
+  function prism(){
+    c.translate(513,478);c.rotate(.24);c.scale(.875,.875)
+    light(0,-32,405,'#50b3fe',.3)
+    for(const sign of [-1,1]){
+      c.save();c.scale(sign,1)
+      for(let i=0;i<12;i++)silk(50+i*3,139,259+random()*71,73+random()*55,1+random(),'#84c0fd')
+      c.restore()
+    }
+    const line=(u,t)=>{
+      const scale=242*(1.11-.16*t)*sin(t*PI)**.67
+      return [scale*sin(u+t*.38),-363+627*t+scale*.24*cos(u+t*.38)]
+    }
+    band(t=>line(-1.7,t),t=>line(1.4,t),radial(-45,-109,361,'#fffafd3a','#74dcfe1d','#36a6fa79','#81ecff80'))
+    for(let i=0;i<200;i++){
+      const u=i/200*PI-1.75
+      curve(t=>line(u,t),'#aeffff1c',random()*1.7)
+    }
+    for(let j=0;j<12;j++){
+      const u=j*PI/11-1.77
+      for(let k=0;k<124;k++){
+        const t=k/124
+        const a=32*sin(t*PI)**.5
+        const h=175+110*(1+sin(t*PI*5+u*2))
+        const color='hsl('+h+' 95% 75%)'
+        const [x,y]=line(u,t)
+        dot(x,y,3,color)
+        curve(v=>[x+(v-.5)*a,y+5*v*v],color,2.2,null,7)
+        if(k%3===0)light(x,y,23,h<230?'#67fafa':'#fb92ff',.38)
+      }
+      curve(t=>line(u,t),'#ffffff9d',.9)
+    }
+    for(let j=0;j<1400;j++){
+      const [x,y]=line(random()*3.3-1.85,random())
+      dot(x,y,.5+random()*1.5,'#e6f8ff9c')
+    }
+    light(0,-43,222,'#b8fcff',.28)
+  }
+  function flower(){
+    c.translate(500,507);c.scale(.813,.813)
+    light(0,0,478,'#8f65e3',.36)
+    for(let n=0;n<4;n++){
+      const count=22-3*n
+      for(let j=0;j<count;j++){
+        c.save();c.rotate(j*tau/count+.22*n)
+        const length=(387-68*n)*(1+random()*.1),w=44+random()*11,bend=32+random()*25
+        const petal=(t,k)=>[bend*sin(t*5)+k*w*sin(t*PI)**.77,32+t*length]
+        band(t=>petal(t,-1),t=>petal(t,1),grad(0,0,30,length,'#492c6b','#7542b3','#ad64d9ca','#e6aaf4c9'))
+        for(let k=0;k<=24;k++)curve(t=>petal(t,k/12-1),k%6?'#fbd9ff30':'#fbd5ffa5',k%6?.72:1.4)
+        for(let k=0;k<95;k++){
+          const [x,y]=petal(random(),random()*2-1)
+          dot(x,y,.5+random()*1.7,'#ffffff7b')
+        }
+        pearl(...petal(1,0),4,'#f6bbfd')
+        c.restore()
+      }
+    }
+    dot(0,0,102,radial(0,0,102,'#462767','#733958','#e78254','#ffd577'))
+    for(let j=0;j<600;j++){
+      const angle=j*2.4,r=125*sqrt(j/600)
+      pearl(cos(angle)*r,sin(angle)*r,1.6+r*.019,j%2?'#ffd383':'#ffb267',false)
+    }
+    light(0,0,130,'#ffb46f',.5)
+  }
+  function ray(){
+    c.translate(456,530);c.rotate(.32);c.scale(.812,.812)
+    light(0,-12,452,'#4084fd',.36)
+    for(let i=0;i<24;i++){
+      const p=t=>[i*(1-t)+55*sin(t*6)-6,131+365*t]
+      curve(p,i%2?'#79bff3ad':'#2077ad',2.2)
+      if(i===10)for(let j=0;j<24;j++)pearl(...p(j/24),2.4,'#abdfff')
+    }
+    for(const s of [-1,1]){
+      c.save();c.scale(s,1)
+      const membrane=(t,k)=>{
+        const a=t*PI
+        return [t*444,-263+56*sin(a)-24*sin(2*a)-47*t+(1-t**.61)*492*k]
+      }
+      const grad1=grad(0,-220,205,111,'#284e89','#1262ae','#1687c6','#70cdfd')
+      band(t=>membrane(t,0),t=>membrane(t,1),grad1,170)
+      for(let i=0;i<144;i++)curve(t=>membrane(t,i/144),'#9df2ff42',1)
+      for(let i=0;i<340;i++){
+        const [x,y]=membrane(random()*.85,random())
+        const r=random()**2*3.3+.8
+        pearl(x,y,r,'#a3edff',r>3)
+      }
+      for(let i=0;i<18;i++){
+        const t=i/17
+        curve(u=>membrane(t,u),'#a7f7ff68',1.24)
+      }
+      for(let i=0;i<3;i++)curve(t=>membrane(t,i*.018),'#c6f6ffaf',2)
+      curve(t=>membrane(t,1),'#bbf3ff',1.7)
+      const horn=(t,w)=>[44+27*sin(t*6)+w*13*(1-t),-243-t*103]
+      band(t=>horn(t,-1),t=>horn(t,1),'#51b0e4')
+      curve(t=>horn(t,1),'#a2eaff',2)
+      pearl(57,-202,9,'#ddfff3')
+      c.restore()
+    }
+    curve(t=>[sin(t*PI)*2,-244+451*t],'#cbf7ffba',2)
+  }
+  ;[jelly,wings,shell,prism,flower,ray][index]()
+  c.restore()
+}
+
+// A wash of scattered light and suspended plankton, independent of the specimen plate.
+const water=$('#water')
+function paintWater(){
+  const ratio=min(devicePixelRatio||1,1.6),w=water.width=Math.ceil(water.clientWidth*ratio),h=water.height=Math.ceil(water.clientHeight*ratio)
+  const c=water.getContext('2d',{willReadFrequently:true}),random=generator(18)
+  const x0=w*(w>h*1.25?.84:.64),r=min(w,h)
+  const cone=c.createLinearGradient(x0,0,x0,h*.82)
+  cone.addColorStop(0,'#b9faff0c');cone.addColorStop(1,'#85ffff00')
+  c.fillStyle=cone
+  for(let j=0;j<53;j++){
+    const a=x0+(random()-.5)*w*.46,b=a-h*(.23+random()*.48),width=w*(.001+random()*.021)
+    c.beginPath();c.moveTo(a,0);c.lineTo(a+width,0);c.lineTo(b+width*2,h);c.lineTo(b,h);c.closePath();c.fill()
+  }
+  for(let j=0;j<min(1050,360+w*h*.00055);j++){
+    const x=random()*w,y=random()*h,radius=pow(random(),7)*r*.0023+.32
+    c.fillStyle='rgba(200,242,253,'+(.08+random()*.38)+')'
+    c.beginPath();c.arc(x,y,radius,0,tau);c.fill()
+    if(radius>r*.002&&j%2===0){
+      const g=c.createRadialGradient(x,y,0,x,y,radius*6)
+      g.addColorStop(0,'#b9ffff3c');g.addColorStop(1,'#aeffff00')
+      c.fillStyle=g;c.fillRect(x-radius*6,y-radius*6,radius*12,radius*12)
+    }
+  }
+  const pixels=c.getImageData(0,0,w,h)
+  for(let i=0;i<pixels.data.length;i+=4){
+    if(pixels.data[i+3])continue
+    pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=160
+    pixels.data[i+3]=random()*12
+  }
+  c.putImageData(pixels,0,0)
+}
+
+let position=-1, selection=0, pointer=null, offsetX=0, offsetY=0
+const motion=matchMedia('(prefers-reduced-motion: reduce)')
+const stage=$('#specimen')
+const indexDialog=$('#index'),journal=$('#journal'),magnify=$('#magnify')
+const lens=$('.lens'), scale=$('#scale'), enlarged=$('.lens canvas')
+function setMotion(enabled){
+  document.body.classList.toggle('still',!enabled)
+  const label=enabled?'움직임 멈추기':'움직임 재생'
+  $('#motion').setAttribute('aria-label',label)
+  $('#motion').title=label
+  $('#motion path').setAttribute('d',enabled?'M9 6v12M15 6v12':'M7 5 18 12 7 19Z')
+}
+motion.addEventListener('change',e=>setMotion(!e.matches))
+$('#motion').onclick=()=>setMotion(document.body.classList.contains('still'))
+setMotion(!motion.matches)
+
+function updateLens(){
+  const wide=lens.clientWidth,high=lens.clientHeight,side=min(wide,high)*Number(scale.value)/100
+  const rangeX=max(0,(side-wide)/2),rangeY=max(0,(side-high)/2)
+  offsetX=clamp(offsetX,-rangeX,rangeX);offsetY=clamp(offsetY,-rangeY,rangeY)
+  enlarged.style.width=enlarged.style.height=side+'px'
+  enlarged.style.transform='translate('+offsetX+'px,'+offsetY+'px)'
+  $('output').textContent=scale.value+'%'
+}
+scale.oninput=updateLens
+$('#reset').onclick=()=>{scale.value=100;offsetX=offsetY=0;updateLens()}
+lens.onpointerdown=e=>{
+  if(!e.isPrimary)return
+  lens.setPointerCapture(e.pointerId)
+  pointer={x:e.clientX-offsetX,y:e.clientY-offsetY}
+}
+lens.onpointermove=e=>{
+  if(!e.isPrimary||!pointer)return
+  offsetX=e.clientX-pointer.x;offsetY=e.clientY-pointer.y
+  updateLens()
+}
+lens.onlostpointercapture=()=>pointer=null
+lens.onkeydown=e=>{
+  const step={ArrowLeft:[35,0],ArrowRight:[-35,0],ArrowUp:[0,35],ArrowDown:[0,-35]}[e.key]
+  if(!step)return
+  e.preventDefault()
+  offsetX+=step[0];offsetY+=step[1];updateLens()
+}
+const thumbs=[]
+function buildIndex(){
+  if(thumbs.length)return
+  waters.forEach((title,i)=>{
+    const b=document.createElement('button')
+    b.textContent=title
+    b.onclick=()=>filterIndex(i)
+    $('.filters').append(b)
+  })
+  species.forEach((s,i)=>{
+    const a=document.createElement('a'),canvas=document.createElement('canvas')
+    const n=document.createElement('span'),name=document.createElement('strong'),zone=document.createElement('small')
+    a.href='#'+s.id
+    a.style.setProperty('--sea',s.ocean)
+    n.className='numeral';n.textContent=pad(i+1)
+    canvas.width=canvas.height=315
+    canvas.setAttribute('aria-hidden','true')
+    name.textContent=s.name;zone.textContent=waters[s.zone]+' · '+s.depth+' m'
+    a.append(n,canvas,name,zone);$('.grid').append(a);thumbs.push(a)
+    illustrate(canvas,i)
+  })
+}
+function filterIndex(zone){
+  selection=zone
+  $$('.filters button').forEach((button,i)=>button.setAttribute('aria-pressed',String(i===selection)))
+  thumbs.forEach((a,i)=>a.hidden=!!zone&&species[i].zone!==zone)
+}
+function showSpecimen(i){
+  if(i===position)return
+  position=i
+  const s=species[i],n=species.length
+  const fields={
+    'h1':s.name,'#latin':s.latin,'#layer':waters[s.zone],'#order':s.order,'#intro':s.caption,
+    '#number':pad(i+1),'#total':pad(n),'.note-hero h3':s.name,'.note-hero .latin':s.latin,
+    '#traits':waters[s.zone]+' · 수심 '+s.depth+' m · 몸길이 '+s.size+' cm',
+    '#shape':s.shape,'#habits':s.habits,'#field':s.note,'#zoom-title':s.name+' 확대 관찰'
+  }
+  for(const [key,value] of Object.entries(fields))$(key).textContent=value
+  $('#depth').innerHTML=s.depth+' <small>m</small>'
+  $('#length').innerHTML=s.size+' <small>cm</small>'
+  $('#prev').href='#'+species[(i+n-1)%n].id
+  $('#next').href='#'+species[(i+1)%n].id
+  $('#index-link').href='#'+s.id+'/index'
+  $('#notes-link').href=$('#mobile-note').href='#'+s.id+'/notes'
+  $('#organism').href=$('#zoom-link').href=$('#journal .zoom-link').href='#'+s.id+'/zoom'
+  $('.track i').style.width=100*(i+1)/n+'%'
+  document.documentElement.style.setProperty('--ocean',s.ocean)
+  document.documentElement.style.setProperty('--accent',s.accent)
+  stage.setAttribute('aria-label',s.name+' 창작 세밀화')
+  illustrate(stage,i)
+  const small=$('.note-hero canvas')
+  small.getContext('2d').clearRect(0,0,small.width,small.height)
+  small.getContext('2d').drawImage(stage,0,0,small.width,small.height)
+}
+function route(){
+  document.body.dataset.ready='false'
+  const path=location.hash.slice(1)||'glass'
+  const [id,view]=path.split('/')
+  const index=species.findIndex(s=>s.id===id)
+  const dialogs={index:indexDialog,notes:journal,zoom:magnify}
+  const bad=index<0||path.includes('/')&&!/^[a-z]+\/(index|notes|zoom)$/.test(path)
+  const dialog=bad?$('#missing'):dialogs[view]
+  for(const opened of $$('dialog[open]'))if(opened!==dialog)opened.close()
+  showSpecimen(index<0?0:index)
+  document.title=(bad?'표본을 찾을 수 없어요':species[position].name)+' · 유리해 도감'
+  if(dialog===indexDialog){buildIndex();filterIndex(0)}
+  if(dialog){
+    if(!dialog.open)dialog.showModal()
+    dialog.scrollTop=0
+    if(dialog===magnify){
+      const c=enlarged.getContext('2d')
+      c.clearRect(0,0,enlarged.width,enlarged.height);c.drawImage(stage,0,0)
+      enlarged.setAttribute('aria-label',species[position].name+' 확대도')
+      offsetX=offsetY=0;scale.value=190;updateLens()
+    }
+  }
+  document.body.dataset.ready='true'
+}
+function dismiss(){
+  location.replace('#'+species[position].id)
+}
+// In the hub the parent owns Back and Close. Replace only this frame's fragment,
+// keeping normal deep links and browser history when the atlas is opened directly.
+if(window.self!==window.top){
+  document.addEventListener('click',e=>{
+    if(e.defaultPrevented||e.button!==0)return
+    const link=e.target.closest('a[href^="#"]')
+    if(!link)return
+    e.preventDefault()
+    location.replace(link.getAttribute('href'))
+  })
+  // Mobile Chrome can subtract an offset iframe's position twice on the synthetic
+  // click. Use the original touch target for taps. Leave native scrolling, zoom
+  // sliders, multi-touch and the pointer-driven specimen drag alone.
+  let tap=null
+  addEventListener('touchstart',e=>{
+    const t=e.touches[0]
+    tap=e.touches.length===1 ? {
+      x:t.clientX,y:t.clientY,target:e.target.closest('button,a')
+    } : null
+  },{passive:true})
+  addEventListener('touchmove',e=>{
+    const t=e.touches[0]
+    if(tap&&Math.hypot(t.clientX-tap.x,t.clientY-tap.y)>10)tap=null
+  },{passive:true})
+  addEventListener('touchcancel',()=>{tap=null})
+  addEventListener('touchend',e=>{
+    const start=tap
+    tap=null
+    if(!start||e.touches.length||!e.cancelable||e.target.closest('input'))return
+    const t=e.changedTouches[0]
+    if(Math.hypot(t.clientX-start.x,t.clientY-start.y)>10)return
+    if(start.target){
+      e.preventDefault()
+      start.target.click()
+    }
+  },{passive:false})
+}
+for(const dialog of $$('dialog')){
+  dialog.oncancel=e=>{e.preventDefault();dismiss()}
+  dialog.onclick=e=>{
+    if(e.target!==dialog)return
+    const rect=dialog.getBoundingClientRect()
+    if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)dismiss()
+  }
+}
+for(const b of $$('.close'))b.onclick=dismiss
+addEventListener('hashchange',route)
+addEventListener('keydown',e=>{
+  if($('dialog[open]')||e.altKey||e.metaKey||e.ctrlKey||e.repeat)return
+  const target={ArrowLeft:'#prev',ArrowRight:'#next'}[e.key]
+  if(target){e.preventDefault();$(target).click()}
+})
+let swipe=null,swiped=false
+$('#organism').addEventListener('pointerdown',e=>{
+  if(!e.isPrimary)return
+  swiped=false
+  swipe={x:e.clientX,y:e.clientY}
+})
+$('#organism').addEventListener('pointercancel',()=>{swipe=null})
+$('#organism').addEventListener('pointerup',e=>{
+  if(!swipe||!e.isPrimary)return
+  const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y
+  swipe=null
+  if(abs(dx)>40&&abs(dx)>abs(dy)){
+    swiped=true
+    $(dx<0?'#next':'#prev').click()
+  }
+})
+$('#organism').addEventListener('click',e=>{if(swiped&&e.detail)e.preventDefault()})
+let resizeFrame
+addEventListener('resize',()=>{
+  cancelAnimationFrame(resizeFrame)
+  resizeFrame=requestAnimationFrame(()=>{paintWater();if(magnify.open)updateLens()})
+})
+paintWater()
+route()
+</script>
+</body>
+</html>
+
